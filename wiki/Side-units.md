@@ -1,6 +1,6 @@
 # Side units
 
-Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 102 topics in 17 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
+Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 105 topics in 17 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
 
 ## How they work
 - **Open them:** Learn tab > Side units card, or Practice > Side units.
@@ -44,6 +44,9 @@ Side units are optional topic courses outside the main path: Spanish for the thi
 - La IA en la vida diaria (AI in everyday life) · B1
 - Ética y debates (AI ethics and debates) · C1
 - La IA en el trabajo (AI at work) · B2
+- La IA de hoy: términos clave (Today's key AI terms) · C1
+- Agentes de IA (AI agents) · B2
+- Seguridad y alineamiento (AI safety and alignment) · C1
 
 ### Anime and manga (Anime y manga)
 - El anime (Anime basics) · A2
