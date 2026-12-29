@@ -1,0 +1,25 @@
+# Review and practice
+
+## How lessons mix skills
+Each lesson has about 8 new questions from the unit plus up to 2 due review items. Question types include multiple choice both ways, listening, fill in the blank, typing the Spanish, dictation (hear it, spell it), building a sentence from word tiles, speaking, and at Level 5 full translation. New words start with easier recognition; once you know them, Pique asks you to produce them. Higher levels lean more on producing. Anything you miss comes back again later in the same lesson.
+
+## Spaced review
+Every word and sentence you've seen has a review box. Get it right and it waits longer before coming back: 1, 2, 4, 8, 16 and then 32 days. Miss it and it comes back tomorrow. **Practice > Spaced review** (or the Review button on Learn) shows what's due. If nothing is due, it drills your weakest items.
+
+## Speaking
+Tap the microphone and say the phrase. Pique counts it right if about three quarters of the words match. Voice checking needs Chrome, Edge or Safari and microphone permission. Without it, say it aloud, reveal the answer and mark yourself honestly. **I can't talk right now** skips speaking questions for 20 minutes.
+
+## Listening and spelling
+Hear a word in Spanish and type it. Accents count, and there is a row of buttons for á é í ó ú ñ ü ¿ ¡. The turtle button replays slowly. Audio uses your device's built-in Spanish voice.
+
+## Reading
+One story per level with three questions. Tap **Listen** to hear it read aloud.
+
+## Writing
+Three prompts per level. Write a few sentences, then check your verb endings, gender agreement and accents yourself.
+
+## Typing tips
+Answers ignore capitals and punctuation. A missing accent still counts but earns a little less. If Pique marks you wrong and you were right, tap **I was right, count it**.
+
+## Keyboard shortcuts (computer)
+1 to 4 picks an answer. Enter checks and continues. Space starts speaking. In sentence building, 1 to 9 picks a word and Backspace removes the last one. Ctrl+Space replays audio. Esc closes or quits.

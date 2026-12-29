@@ -2,7 +2,7 @@
 
 A two-player Spanish course, from zero to college level, with placement tests, all four skills (listening, speaking, reading, writing), a daily duel and a shared scoreboard.
 
-Setup steps are in [SETUP.md](SETUP.md).
+Setup steps are in [SETUP.md](SETUP.md). How everything works is in the **[Pique wiki](wiki/Home.md)**.
 
 ## The levels: A1 to C1
 
