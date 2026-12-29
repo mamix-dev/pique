@@ -1,6 +1,6 @@
 # Side units
 
-Side units are optional topic courses outside the main path: Spanish for the things you care about. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. They are tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
+Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 90 topics in 15 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
 
 ## How they work
 - **Open them:** Learn tab > Side units card, or Practice > Side units.
@@ -92,3 +92,43 @@ Side units are optional topic courses outside the main path: Spanish for the thi
 - Fiestas y celebraciones (Holidays and celebrations) · A2
 - Cómics y animación (Comics and animation) · A2
 - Tele y streaming (TV and streaming) · A2
+
+### Society (Sociedad)
+- Noticias y medios (News and media) · B2
+- Política y gobierno (Politics and government) · B2
+- Derechos y justicia (Rights and justice) · C1
+- Migración (Migration) · B2
+- La familia (Family) · A1
+- Voluntariado y ONG (Volunteering and NGOs) · B1
+
+### Hobbies (Aficiones)
+- Leer (Reading for fun) · A2
+- Manualidades (Crafts and DIY) · A2
+- Jardinería y plantas de casa (Gardening and houseplants) · A2
+- Bailar (Dancing) · A2
+- Coleccionar y aficiones raras (Collecting and unusual hobbies) · B1
+- Café y repostería (Coffee and baking) · B1
+
+### Jobs and trades (Oficios)
+- Trabajar en un restaurante (Working in a restaurant) · A2
+- Construcción y oficios (Construction and trades) · B1
+- En la oficina (At the office) · A2
+- El campo y la agricultura (Farming and the countryside) · B1
+- Conducir (Driving) · A2
+- Peluquería y belleza (Hair and beauty) · A2
+
+### Body and mind (Cuerpo y mente)
+- El cuerpo (The body) · A1
+- Emociones (Feelings and emotions) · A2
+- Psicología (Psychology and the mind) · B2
+- Nutrición (Nutrition) · B1
+- El sueño (Sleep) · A2
+- Yoga y meditación (Yoga and meditation) · B1
+
+### Countries and regions (Países y regiones)
+- México (Mexico) · A2
+- España (Spain) · A2
+- Argentina y Uruguay (Argentina and Uruguay) · B1
+- El Caribe (The Caribbean) · B1
+- Los Andes (The Andes: Peru, Bolivia, Ecuador) · B1
+- Centroamérica (Central America) · B1
