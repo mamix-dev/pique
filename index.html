@@ -269,6 +269,20 @@ main.v-practice .tile{min-height:140px}
 @media(min-width:900px) and (max-height:760px){.sess{height:92vh}.micbtn{width:120px;height:120px}}
 @media(max-width:380px){.big{font-size:22px}.dot{width:54px;height:54px}}
 /* ---- polish ---- */
+.pick{border-color:var(--gold)}
+.pick b{font-family:Fredoka,sans-serif;font-size:19px}
+.pick p:last-child{margin:4px 0 0;color:var(--muted);font-size:15px}
+.media{list-style:none;padding:0;margin:12px 0}
+.mi{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.mi b{font-family:Fredoka,sans-serif;font-size:18px;line-height:1.2}
+.mi a{color:var(--red);text-decoration:none}
+.mi a:hover{text-decoration:underline}
+.mi p{margin:4px 0;font-size:15px}
+.mi small{color:var(--muted);font-weight:700;font-size:13px}
+.mk{flex:none;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;color:#fff;margin-top:2px;min-width:58px;text-align:center}
+.k-watch{background:#d6203a}.k-listen{background:#1f6fd1}.k-read{background:#0f9d6e}.k-music{background:#8a3ffc}.k-news{background:#6b5b4b}
+@media(min-width:900px){.media{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.mi{margin:0}main.v-learn>.note{grid-column:1/-1}}
+
 .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:12px}
 .th{display:block;text-align:left;border:3px solid transparent;border-radius:18px;padding:0;overflow:hidden;background:var(--tbg);color:var(--tink);box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .th.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--gold)}
@@ -356,6 +370,7 @@ nav button.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10
 <div id="toast" hidden></div>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
+<script src="media.js"></script>
 <script src="course.js"></script>
 <script src="app.js"></script>
 </body>

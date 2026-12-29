@@ -423,6 +423,7 @@ function viewLearn() {
   const d = S.mine, cu = currentUnit(d), due = dueItems().length;
   let h = `<section class="hero"><div class="ringbox">${ring(todayXp(d), d.goal || 50, "var(--gold)", 64)}<span>${Math.min(100, Math.round(todayXp(d) / (d.goal || 50) * 100))}%</span></div><div><p class="eyebrow">Today's goal</p><h1>${todayXp(d) >= (d.goal || 50) ? "Goal hit. Keep the streak hot." : "Next up: " + esc(cu.t)}</h1><div class="row"><button class="btn gold" data-act="unit" data-v="${cu.id}">Continue</button>${due ? `<button class="btn ghost" data-act="review">Review ${due}</button>` : ""}</div></div></section>`;
   h += rivalStrip();
+  { const M = (window.PIQUE_MEDIA || {})[cu.lv] || []; if (M.length) { const p = M[dnum() % M.length]; h += `<button class="card pick" data-act="media"><p class="eyebrow">Today's pick for ${esc(LEVELS[cu.lv - 1].cefr)} · ${esc(KIND[p.k] || "")}</p><b>${esc(p.t)}</b><p>${esc(p.why)}</p></button>`; } }
   if (!d.placed && doneCount(d) === 0) h += `<div class="card note"><b>Know some Spanish already?</b><p>Take the placement test and skip everything you know. It takes about 5 minutes.</p><button class="btn" data-act="placement">Take placement test</button></div>`;
   LEVELS.forEach(L => {
     const us = L.units, done = us.filter(u => isDone(d, u)).length;
@@ -483,7 +484,8 @@ function viewPractice() {
     ["speakdrill", "Speaking", speakOK() ? "Say words and sentences out loud. Your phone checks your pronunciation." : "Say it out loud, then compare. Voice checking works in Chrome, Edge or Safari."],
     ["listendrill", "Listening and spelling", audioOK() ? "Hear a word, then type it. Accents count." : "Audio isn't available on this device."],
     ["read", "Reading: " + L.read.title, "A short story at your level with questions. Tap to hear it read aloud."],
-    ["write", "Writing", "Write a few sentences on a prompt, read them aloud, then check verbs, agreement and accents."]
+    ["write", "Writing", "Write a few sentences on a prompt, read them aloud, then check verbs, agreement and accents."],
+    ["media", "Watch, listen, read", "Podcasts, shows, books and music picked for your level, to keep learning outside the app."]
   ];
   return `<h2 class="sect">Practice every skill</h2>` + tiles.map(([a, t, p]) => `<button class="card tile" data-act="${a}"><b>${esc(t)}</b><p>${esc(p)}</p></button>`).join("") + `<p class="small">Levels for reading and writing follow your current unit (level ${lv}, ${L.cefr}). Change it with the level picker inside each one.</p>`;
 }
@@ -605,6 +607,17 @@ function themeCard(t, on) {
 function openThemes() {
   openSimple(() => { const cur = (S.mine && S.mine.theme) || S.themeOn || "pique"; return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Pick a theme</h2><p class="small">Tap one to try it. It saves to your account and follows you to any device.</p><div class="themes">${(window.PIQUE_THEMES || []).map(t => themeCard(t, t.id === cur)).join("")}</div></div>`; });
 }
+const KIND = {watch: "Watch", listen: "Listen", read: "Read", music: "Music", news: "News"};
+function mediaItem(m) {
+  const title = m.url && /^https:\/\//.test(m.url) ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.t)} ↗</a>` : esc(m.t);
+  return `<li class="mi"><span class="mk k-${esc(m.k)}">${esc(KIND[m.k] || m.k)}</span><div><b>${title}</b><p>${esc(m.why)}</p><small>${esc(m.where || "")}</small></div></li>`;
+}
+function openMedia(lv) {
+  lv = lv || levelOf(S.mine);
+  const L = LEVELS[lv - 1], M = (window.PIQUE_MEDIA || {})[lv] || [];
+  const mine = lv === levelOf(S.mine);
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Outside the app · ${esc(L.cefr)}</p>${levelPicker(lv, "medialv")}<h2>${mine ? "Picks for your level" : esc(L.name) + " picks"}</h2><p class="small">A little real Spanish every day goes a long way. Pick what you enjoy; understanding most of it is the sweet spot.</p><ul class="media">${M.map(mediaItem).join("")}</ul><p class="small">Where something says Netflix or another service, availability depends on your country.</p></div>`);
+}
 function openTaunt() {
   const pre = ["¡Te voy a ganar!", "¿Eso es todo lo que tienes?", "Ponte las pilas.", "Hoy no tienes nada que hacer.", "Te echo de menos... en el marcador.", "Más vale tarde que nunca."];
   openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Trash talk, en español</h2><p class="small">Your rival sees this on their Duel screen for two days.</p><div class="chips">${pre.map(p => `<button class="chip" data-act="tauntpick" data-v="${esc(p)}">${esc(p)}</button>`).join("")}</div><form data-act="sendtaunt"><label for="tt">Or write your own</label><input id="tt" maxlength="80" lang="es" placeholder="Escribe algo..."><button class="btn gold big" type="submit">Post it</button></form></div>`);
@@ -690,6 +703,8 @@ document.addEventListener("click", e => {
   if (a === "listendrill") { if (!audioOK()) return toast("Audio isn't available on this device."); return startDrill("dictado"); }
   if (a === "duel") return startDuel();
   if (a === "read") return openRead();
+  if (a === "media") return openMedia();
+  if (a === "medialv") return openMedia(+v);
   if (a === "readlv") return openRead(+v);
   if (a === "write") return openWrite();
   if (a === "writelv") return openWrite(+v);
