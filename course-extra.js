@@ -97,3 +97,138 @@
         ["O ___, que no vienes mañana.", "sea", ["es", "fue"], "So you're not coming tomorrow, then."]]}
   );
 })();
+
+// Extra practice for levels 1 to 3 (A1 to B1), appended Dec 2026. Same rule: only added at the end of each list.
+(function () {
+  const C = window.COURSE; if (!C) return;
+  const U = id => { for (const L of C) for (const u of L.units) if (u.id === id) return u; return null; };
+  const add = (id, v, s) => { const u = U(id); if (!u || u._x2) return; u._x2 = true; u.v.push(...v); u.s.push(...s); };
+  add("a1", [["buenas", "hi (casual)"], ["nos vemos", "see you"]], [
+    ["¿Cómo te ___?", "llamas", ["llamo", "llama"], "What's your name?"],
+    ["Mucho ___, Pedro.", "gusto", ["gracias", "bien"], "Nice to meet you, Pedro."],
+    ["Nos ___ mañana.", "vemos", ["ver", "vamos"], "See you tomorrow."]]);
+  add("a2", [["veinte", "twenty"], ["¿cuántos?", "how many?"]], [
+    ["Mi hermana tiene ___ años.", "quince", ["quinto", "quinta"], "My sister is fifteen."],
+    ["Diez menos tres son ___.", "siete", ["seis", "ocho"], "Ten minus three is seven."],
+    ["¿___ hermanos tienes?", "Cuántos", ["Cuánto", "Cuál"], "How many siblings do you have?"]]);
+  add("a3", [["de dónde", "where from"], ["simpático", "nice / friendly"]], [
+    ["¿De dónde ___ tú?", "eres", ["es", "estás"], "Where are you from?"],
+    ["Nosotros ___ de Chicago.", "somos", ["son", "estamos"], "We're from Chicago."],
+    ["Ella ___ mi novia.", "es", ["está", "eres"], "She is my girlfriend."]]);
+  add("a4", [["el problema", "the problem"], ["la mano", "the hand"]], [
+    ["___ problema es serio.", "El", ["La", "Los"], "The problem is serious."],
+    ["Tengo ___ mano fría.", "la", ["el", "un"], "My hand is cold."],
+    ["Necesito ___ lápiz.", "un", ["una", "unos"], "I need a pencil."]]);
+  add("a5", [["el marido", "husband"], ["la esposa", "wife"]], [
+    ["Mi ___ se llama Rosa.", "abuela", ["abuelo", "abuelos"], "My grandmother is called Rosa."],
+    ["Los padres de mi madre son mis ___.", "abuelos", ["tíos", "primos"], "My mother's parents are my grandparents."],
+    ["Mi tía tiene dos ___ pequeños.", "hijos", ["hijo", "hija"], "My aunt has two young children."]]);
+  add("a6", [["bonito", "pretty"], ["feo", "ugly"]], [
+    ["Las flores son ___.", "amarillas", ["amarillo", "amarillos"], "The flowers are yellow."],
+    ["Tengo un coche ___.", "nuevo", ["nueva", "nuevos"], "I have a new car."],
+    ["Sus ojos son muy ___.", "bonitos", ["bonita", "bonito"], "His eyes are very pretty."]]);
+  add("a7", [["contento", "happy"], ["enfermo", "sick"]], [
+    ["Mis padres ___ en casa.", "están", ["son", "es"], "My parents are at home."],
+    ["Hoy estoy muy ___.", "contenta", ["contentas", "contentos"], "I'm very happy today."],
+    ["La sopa ___ fría.", "está", ["es", "son"], "The soup is cold."]]);
+  add("a8", [["cocinar", "to cook"], ["escuchar", "to listen"]], [
+    ["Nosotros ___ música por la noche.", "escuchamos", ["escuchan", "escucho"], "We listen to music at night."],
+    ["Mi novio ___ muy bien.", "cocina", ["cocinas", "cocino"], "My boyfriend cooks really well."],
+    ["¿Tú ___ los fines de semana?", "trabajas", ["trabaja", "trabajo"], "Do you work on weekends?"]]);
+  add("a9", [["el almuerzo", "lunch"], ["la cena", "dinner"]], [
+    ["Para la ___ comemos pescado.", "cena", ["cine", "cena de"], "For dinner we eat fish."],
+    ["Quiero un vaso de ___.", "agua", ["aguas", "agüita de"], "I want a glass of water."],
+    ["No como ___: soy vegetariana.", "carne", ["carro", "caro"], "I don't eat meat: I'm a vegetarian."]]);
+  add("a10", [["tener hambre", "to be hungry"], ["tener frío", "to be cold"]], [
+    ["Tengo mucha ___. ¿Comemos?", "hambre", ["hambres", "hombre"], "I'm really hungry. Shall we eat?"],
+    ["¿Tienes ___? Hay una chaqueta aquí.", "frío", ["fría", "fríos"], "Are you cold? There's a jacket here."],
+    ["Nosotros ___ un gato.", "tenemos", ["tienen", "tengo"], "We have a cat."]]);
+  add("a11", [["mediodía", "noon"], ["el fin de semana", "the weekend"]], [
+    ["Son las dos y ___.", "cuarto", ["cuatro", "cuarta"], "It's a quarter past two."],
+    ["El lunes ___ clase de español.", "tengo", ["tiene", "tener"], "On Monday I have Spanish class."],
+    ["Comemos a ___.", "mediodía", ["mediodías", "medio"], "We eat at noon."]]);
+  add("a12", [["beber", "to drink"], ["abrir", "to open"]], [
+    ["Ellos ___ café cada mañana.", "beben", ["bebe", "bebemos"], "They drink coffee every morning."],
+    ["La tienda ___ a las nueve.", "abre", ["abren", "abro"], "The shop opens at nine."],
+    ["¿Vosotros ___ cerca de aquí?", "vivís", ["viven", "vivimos"], "Do you guys live near here?"]]);
+  add("b1", [["el fin de semana que viene", "next weekend"], ["esta noche", "tonight"]], [
+    ["Esta noche ___ a ver una película.", "vamos", ["van", "voy a"], "Tonight we're going to watch a movie."],
+    ["¿Adónde ___ tus padres de vacaciones?", "van", ["va", "vas"], "Where are your parents going on vacation?"],
+    ["Voy a ___ a mi abuela el sábado.", "visitar", ["visito", "visita"], "I'm going to visit my grandmother on Saturday."]]);
+  add("b2", [["me encanta", "I love (things)"], ["me interesa", "it interests me"]], [
+    ["A mi novia le ___ bailar.", "encanta", ["encantan", "encanto"], "My girlfriend loves dancing."],
+    ["¿A ti te ___ las películas de terror?", "gustan", ["gusta", "gusto"], "Do you like horror movies?"],
+    ["A nosotros nos ___ la historia.", "interesa", ["interesan", "interesamos"], "History interests us."]]);
+  add("b3", [["dormir", "to sleep"], ["empezar", "to start"]], [
+    ["La clase ___ a las diez.", "empieza", ["empeza", "empiezan"], "The class starts at ten."],
+    ["Yo ___ ocho horas cada noche.", "duermo", ["dormo", "duerme"], "I sleep eight hours every night."],
+    ["Nosotros no ___ ir hoy.", "podemos", ["puedemos", "pueden"], "We can't go today."]]);
+  add("b4", [["acostarse", "to go to bed"], ["vestirse", "to get dressed"]], [
+    ["Los domingos me ___ tarde.", "levanto", ["levanta", "levantar"], "On Sundays I get up late."],
+    ["¿A qué hora te ___?", "acuestas", ["acostas", "acuesta"], "What time do you go to bed?"],
+    ["Mi hermano se ___ muy rápido.", "viste", ["vista", "vestir"], "My brother gets dressed very quickly."]]);
+  add("b5", [["mil", "a thousand"], ["la tarjeta", "card"]], [
+    ["El sofá cuesta ___ euros.", "quinientos", ["cincocientos", "quinientas"], "The sofa costs five hundred euros."],
+    ["¿Puedo pagar con ___?", "tarjeta", ["tarjetas", "tarifa"], "Can I pay by card?"],
+    ["Esta camisa es más ___ que esa.", "barata", ["barato", "baratos"], "This shirt is cheaper than that one."]]);
+  add("b6", [["el abrigo", "coat"], ["hace viento", "it's windy"]], [
+    ["Ponte el ___, hace frío.", "abrigo", ["abrazo", "abierto"], "Put on your coat, it's cold."],
+    ["Hoy ___ mucho viento.", "hace", ["hay", "está"], "It's very windy today."],
+    ["En verano llevo ___ cortos.", "pantalones", ["pantalón", "pantalla"], "In summer I wear shorts."]]);
+  add("b7", [["la semana pasada", "last week"], ["anteayer", "the day before yesterday"]], [
+    ["La semana pasada ___ a mis primos.", "visité", ["visito", "visitaba"], "Last week I visited my cousins."],
+    ["¿Tú ___ la película?", "viste", ["vistes", "vio"], "Did you see the movie?"],
+    ["Ellos ___ en Madrid dos años.", "vivieron", ["vivían a", "viven"], "They lived in Madrid for two years."]]);
+  add("b8", [["hacer", "to do / make"], ["poner", "to put"]], [
+    ["¿Qué ___ ayer por la noche?", "hiciste", ["haciste", "hizo"], "What did you do last night?"],
+    ["Ella ___ las llaves en la mesa.", "puso", ["ponió", "pone a"], "She put the keys on the table."],
+    ["Nosotros ___ que salir temprano.", "tuvimos", ["tenimos", "tuvieron"], "We had to leave early."]]);
+  add("b9", [["los", "them (masc.)"], ["las", "them (fem.)"]], [
+    ["¿Las entradas? Ya ___ compré.", "las", ["los", "les"], "The tickets? I already bought them."],
+    ["¿Y tu hermano? No ___ veo.", "lo", ["la", "le"], "And your brother? I don't see him."],
+    ["¿Los platos? Voy a lavar___.", "los", ["las", "les"], "The dishes? I'm going to wash them."]]);
+  add("b10", [["perdone", "excuse me (formal)"], ["la estación", "station"]], [
+    ["Perdone, ¿dónde ___ la estación?", "está", ["es", "hay"], "Excuse me, where is the station?"],
+    ["Siga todo ___ y gire a la izquierda.", "recto", ["recta", "derecho a"], "Go straight on and turn left."],
+    ["¿Hay un banco ___ aquí?", "cerca de", ["cerca", "lejos"], "Is there a bank near here?"]]);
+  add("b11", [["mejor", "better"], ["peor", "worse"]], [
+    ["Este café es ___ que el de ayer.", "mejor", ["más bueno de", "bien"], "This coffee is better than yesterday's."],
+    ["Mi hermana es la ___ de la familia.", "mayor", ["más grande de", "mayora"], "My sister is the oldest in the family."],
+    ["Hoy hace ___ calor que ayer.", "más", ["mucho", "tan"], "It's hotter today than yesterday."]]);
+  add("c1", [["de pequeño", "as a child"], ["siempre", "always"]], [
+    ["De pequeña, ___ mucho con mis primas.", "jugaba", ["jugué", "juego"], "As a child, I played a lot with my cousins."],
+    ["Mi abuelo ___ en una granja.", "trabajaba", ["trabajó a", "trabaja"], "My grandfather worked on a farm."],
+    ["Antes ___ más tranquilo aquí.", "era", ["fue", "es a"], "It used to be quieter here."]]);
+  add("c2", [["de repente", "suddenly"], ["mientras", "while"]], [
+    ["Llovía cuando ___ de casa.", "salí", ["salía a", "salgo"], "It was raining when I left home."],
+    ["De repente, el perro ___ a ladrar.", "empezó", ["empezaba", "empieza a"], "Suddenly, the dog started barking."],
+    ["Mientras ella ___, yo cocinaba.", "estudiaba", ["estudió", "estudie"], "While she was studying, I was cooking."]]);
+  add("c3", [["le", "to him / her"], ["les", "to them"]], [
+    ["Les ___ un mensaje a mis padres.", "mandé", ["mando a", "mandaron"], "I sent my parents a message."],
+    ["¿Me ___ la sal, por favor?", "pasas", ["paso", "pasa a"], "Can you pass me the salt, please?"],
+    ["¿Las fotos? Te ___ mando ahora.", "las", ["los", "les"], "The photos? I'll send them to you now."]]);
+  add("c4", [["algún día", "some day"], ["dentro de", "in (time)"]], [
+    ["Dentro de un año ___ en Madrid.", "viviremos", ["vivimos a", "vivíamos"], "In a year we'll be living in Madrid."],
+    ["¿Qué ___ este fin de semana?", "harás", ["hacerás", "hiciste"], "What will you do this weekend?"],
+    ["Algún día ___ hablar español perfectamente.", "podré", ["poderé", "puedo a"], "Some day I'll be able to speak Spanish perfectly."]]);
+  add("c5", [["deberías", "you should"], ["me encantaría", "I would love"]], [
+    ["___ descansar más.", "Deberías", ["Deberás", "Debías"], "You should rest more."],
+    ["Me ___ viajar contigo.", "encantaría", ["encantará", "encanta a"], "I'd love to travel with you."],
+    ["¿Qué ___ tú en mi lugar?", "harías", ["hacerías", "harás"], "What would you do in my place?"]]);
+  add("c6", [["ya", "already"], ["nunca", "never"]], [
+    ["Nunca ___ comido sushi.", "he", ["ha", "hay"], "I've never eaten sushi."],
+    ["¿Ya ___ terminado los deberes?", "has", ["ha", "he"], "Have you finished your homework yet?"],
+    ["Mis padres ___ viajado mucho.", "han", ["hemos", "ha"], "My parents have traveled a lot."]]);
+  add("c7", [["cierra", "close (command)"], ["no te preocupes", "don't worry"]], [
+    ["___ la puerta, por favor.", "Cierra", ["Cierras", "Cerrar a"], "Close the door, please."],
+    ["No te ___, todo va a salir bien.", "preocupes", ["preocupas", "preocupar"], "Don't worry, everything will be fine."],
+    ["___ más despacio, por favor.", "Habla", ["Hablas", "Hable a"], "Speak more slowly, please."]]);
+  add("c8", [["por eso", "that's why"], ["para siempre", "forever"]], [
+    ["Te quiero ___ siempre.", "para", ["por", "en"], "I'll love you forever."],
+    ["Estaba enfermo; ___ eso no fui.", "por", ["para", "con"], "I was sick; that's why I didn't go."],
+    ["Caminamos ___ la playa.", "por", ["para", "a"], "We walked along the beach."]]);
+  add("c9", [["la tos", "cough"], ["el jarabe", "syrup"]], [
+    ["Me ___ las muelas.", "duelen", ["duele", "dolor"], "My molars hurt."],
+    ["Tome este ___ tres veces al día.", "jarabe", ["jabón", "jardín"], "Take this syrup three times a day."],
+    ["Tengo que pedir ___ con el médico.", "cita", ["cito", "cité"], "I have to make an appointment with the doctor."]]);
+})();

@@ -12,6 +12,6 @@ Pique follows the CEFR (Common European Framework of Reference), the scale schoo
 
 **College equivalents** (typical US): Spanish 101 to 102 covers A1 to A2, 201 to 202 covers B1, and third-year courses for majors work at B2 to C1.
 
-Levels 4 and 5 got extra practice sentences and words in December 2026. They were added at the end of each unit, so nothing you had already learned changed.
+Every unit got extra practice sentences and words in December 2026 (about 130 more sentences and 90 more words across all levels). They were added at the end of each unit, so nothing you had already learned changed.
 
 Each level also has a level exam with a printable certificate (see [Workouts, trainers, exams and games](Workouts-exams-and-games.md)), a reading with comprehension questions, three writing prompts and its own Media picks.
