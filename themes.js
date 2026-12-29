@@ -25,7 +25,9 @@ window.PIQUE_THEMES = [
 (function () {
   const rules = window.PIQUE_THEMES.filter(t => t.mode !== "auto").map(t =>
     `:root[data-pt="${t.id}"]{color-scheme:${t.mode};--bg:${t.bg};--card:${t.card};--ink:${t.ink};--muted:${t.muted};--line:${t.line};--red:${t.accent};--redd:${t.accentDark};--gold:${t.gold};--green:${t.green}}`).join("\n");
-  const st = document.createElement("style"); st.id = "pique-themes"; st.textContent = rules;
+  let fb = "";
+  try { if (!(window.CSS && CSS.supports && CSS.supports("color", "light-dark(#000, #fff)"))) fb = ":root{--bg:#fff8ee;--card:#ffffff;--ink:#2a1215;--muted:#8d7270;--line:#f0e1d2;--redd:#a00d25;--goldd:#a87800}@media(prefers-color-scheme:dark){:root{--bg:#170c0e;--card:#24151a;--ink:#fbeee8;--muted:#b39a97;--line:#3a2529;--redd:#e2354f;--goldd:#ffcd3a}}\n"; } catch (e) {}
+  const st = document.createElement("style"); st.id = "pique-themes"; st.textContent = fb + rules;
   document.head.appendChild(st);
   window.applyPiqueTheme = function (id) {
     const t = window.PIQUE_THEMES.find(x => x.id === id) || window.PIQUE_THEMES[0];

@@ -67,6 +67,10 @@ function levelOf(d) { const u = currentUnit(d); return u.lv; }
 
 // ---------- Saving ----------
 let chain = Promise.resolve(), srsChain = Promise.resolve();
+function keepTheme(inc) {
+  if (!S.mine || !inc || !S.mine.theme || (S.mine.themeAt || 0) <= (inc.themeAt || 0) || S.mine.theme === inc.theme) return false;
+  inc.theme = S.mine.theme; inc.themeAt = S.mine.themeAt; return true;
+}
 function saveMe(fn) {
   const base = clone(S.mine || DEF());
   fn(base);
@@ -95,6 +99,7 @@ function mergePlayer(base, extra) {
   if (!m.color && x.color) m.color = x.color;
   if (!m.goal && x.goal) m.goal = x.goal;
   if (!m.theme && x.theme) m.theme = x.theme;
+  if (x.theme && (x.themeAt || 0) > (m.themeAt || 0)) { m.theme = x.theme; m.themeAt = x.themeAt; }
   m.bestStreak = Math.max(m.bestStreak || 0, x.bestStreak || 0);
   m.freezes = Math.max(m.freezes || 0, x.freezes || 0);
   m.wkN = Math.max(m.wkN || 0, x.wkN || 0);
@@ -670,7 +675,7 @@ function themeCard(t, on) {
   return `<button class="th ${on ? "on" : ""}" data-act="settheme" data-v="${esc(t.id)}" aria-pressed="${on}" style="--tbg:${P.bg};--tink:${P.ink};--tac:${P.accent};--tgo:${P.gold};--tcard:${P.card};--tline:${P.line};--tmut:${P.muted}"><span class="tb"><i></i>Pique</span><span class="tc">¡Hola!<span>${t.mode === "auto" ? "light + dark" : t.mode}</span></span><span class="tp"><b style="background:${P.accent}"></b><b style="background:${P.gold}"></b><b style="background:${P.green}"></b></span><span class="tn">${esc(t.name)}</span></button>`;
 }
 function openThemes() {
-  openSimple(() => { const cur = (S.mine && S.mine.theme) || S.themeOn || "pique"; return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Pick a theme</h2><p class="small">Tap one to try it. It saves to your account and follows you to any device.</p><div class="themes">${(window.PIQUE_THEMES || []).map(t => themeCard(t, t.id === cur)).join("")}</div></div>`; });
+  openSimple(() => { const cur = (S.mine && S.mine.theme) || S.themeOn || "pique"; return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Pick a theme</h2><p class="small">Tap one to try it. It saves to your account and follows you to any device.</p><div class="tlive" aria-hidden="true"><span class="tlb"><i></i>Pique</span><span class="tlc"><b>¡Hola!</b><small>This is how Pique looks now</small></span><span class="tlbtn">Continuar</span></div><div class="themes">${(window.PIQUE_THEMES || []).map(t => themeCard(t, t.id === cur)).join("")}</div></div>`; });
 }
 const KIND = {watch: "Watch", listen: "Listen", read: "Read", music: "Music", news: "News"};
 function mediaItem(m) {
@@ -788,7 +793,7 @@ document.addEventListener("click", e => {
   if (a === "talkmic") { const st = o.talk; if (st.listening) return; st.listening = true; renderOv(); listen(alts => { st.listening = false; const inp = $("#tin"); renderOv(); const i2 = $("#tin"); if (i2) i2.value = alts[0]; }, why => { st.listening = false; renderOv(); if (why === "unavailable") toast("Voice input isn't available here. Type instead."); }); return; }
   if (a === "edit") return openEdit();
   if (a === "themes") return openThemes();
-  if (a === "settheme") { S.themeOn = window.applyPiqueTheme(v); if (S.mine) saveMe(d => { d.theme = S.themeOn; }); return renderOv(); }
+  if (a === "settheme") { S.themeOn = window.applyPiqueTheme(v); const at = Date.now(); if (S.mine) saveMe(d => { d.theme = S.themeOn; d.themeAt = at; }); renderOv(); const t = (window.PIQUE_THEMES || []).find(x => x.id === S.themeOn); if (t) toast("Theme: " + t.name); return; }
   if (a === "sfx") { try { localStorage.setItem("pique-sfx", sfxOn() ? "off" : "on"); } catch (e) {} if (sfxOn()) sfx("ok"); return renderMain(); }
   if (a === "taunt") return openTaunt();
   if (a === "tauntpick") { const t = $("#tt"); if (t) t.value = v; return; }
@@ -1983,7 +1988,7 @@ async function fetchAll() {
   if (pending && S.mine) map[S.me] = S.mine;
   try { localStorage.setItem("pique-cache-" + S.me, JSON.stringify({players: map, srs: (r && r.data && r.data.items) || S.srs})); } catch (e) {}
   S.players = map;
-  if (map[S.me] && !pending) S.mine = map[S.me];
+  if (map[S.me] && !pending) { const behind = keepTheme(map[S.me]); S.mine = map[S.me]; if (behind) setTimeout(() => { if (!pending) saveMe(() => {}); }, 0); }
   if (r && !r.error && r.data && !pending) S.srs = r.data.items || {};
 }
 async function refresh() { if (!S.sb || !S.me || !S.loaded) return; try { await fetchAll(); if (!S.ov || S.ov.type !== "session") renderMain(); } catch (e) {} }
@@ -2008,7 +2013,7 @@ async function startOnline(session) {
     S.sb.channel("players-live").on("postgres_changes", {event: "*", schema: "public", table: "players"}, payload => {
       const row = payload.new;
       if (!row || !row.id || !row.data) return;
-      if (row.id === S.me) { if (pending) return; S.mine = row.data; }
+      if (row.id === S.me) { if (pending) return; const behind = keepTheme(row.data); S.mine = row.data; if (behind) setTimeout(() => { if (!pending) saveMe(() => {}); }, 0); }
       S.players[row.id] = row.data;
       if (!S.ov || S.ov.type !== "session") renderMain();
     }).subscribe();
