@@ -330,6 +330,7 @@ function renderTop() {
 function renderMain() {
   renderTop();
   const m = $("#main");
+  m.className = "v-" + S.tab;
   if (!S.loaded) { m.innerHTML = `<div class="empty"><p>${S.timedOut ? "Your saved progress can't be reached yet. It will load when the connection comes back." : "Loading your progress..."}</p></div>`; return; }
   if (!S.mine) { if (!S.ov) openWelcome(); m.innerHTML = ""; return; }
   m.innerHTML = S.tab === "learn" ? viewLearn() : S.tab === "duel" ? viewDuel() : S.tab === "practice" ? viewPractice() : viewMe();
@@ -482,7 +483,8 @@ function viewSession() {
     foot = `<div class="fb ${r.ok ? "ok" : "no"}"><div><b>${r.ok ? (r.near ? "Almost. Watch the accents." : pick(["¡Correcto!", "¡Eso es!", "¡Perfecto!", "¡Genial!"])) + (r.gain ? ` <span class="gain">+${r.gain}</span>` : "") : "Correct answer:"}</b>${!r.ok || r.near ? `<p class="ans">${esc(correct)}</p>` : ""}${q.item.kind === "s" && q.type !== "cloze" ? `<p class="small">${esc(i.en)}</p>` : ""}${r.ok ? "" : (["type", "clozeType", "translate", "dictado", "build"].includes(q.type) ? `<button class="link" data-act="override">I was right, count it</button>` : "")}</div><button class="btn ${r.ok ? "green" : "red"} big" data-act="next" autofocus>Continue</button></div>`;
   }
   const timer = o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
-  return `<div class="sess"><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}</div><div class="qbody">${qPrompt(q)}${qInput(q)}</div><div class="sfoot">${foot}</div></div>`;
+  const kh = q.choices ? "Keys: 1 to 4 to answer, Enter to continue, Esc to quit" : q.type === "build" ? "Keys: 1 to 9 picks a word, Backspace removes, Enter checks" : q.type === "speak" ? "Keys: Space to speak, Enter to continue" : ["listen", "dictado"].includes(q.type) ? "Keys: Ctrl+Space replays, Enter checks" : "Keys: Enter checks, Enter again continues";
+  return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}</div><div class="qbody">${qPrompt(q)}${qInput(q)}</div><div class="sfoot">${foot}</div></div>`;
 }
 
 // ---------- Typed answer checking ----------
@@ -653,7 +655,15 @@ document.addEventListener("submit", e => {
 });
 document.addEventListener("keydown", e => {
   const o = S.ov;
+  if (e.key === "Escape" && o) { const x = document.querySelector("#ov [data-act=close], #ov [data-act=quit]"); if (x) { e.preventDefault(); x.click(); } return; }
   if (!o || o.type !== "session") return;
+  const tag = document.activeElement.tagName;
+  if (o.state === "ask" && curQ().type === "build" && tag !== "INPUT") {
+    if (e.key === "Backspace") { e.preventDefault(); const q = curQ(); if (q.picked.length) { q.picked.pop(); renderOv(); } return; }
+    if (/^[1-9]$/.test(e.key)) { const btns = [...document.querySelectorAll(".bank .tok:not([disabled])")]; const b = btns[+e.key - 1]; if (b) b.click(); return; }
+  }
+  if (o.state === "ask" && curQ().type === "speak" && e.key === " " && tag !== "INPUT") { const m = document.querySelector("[data-act=mic], [data-act=selfcheck]"); if (m) { e.preventDefault(); m.click(); } return; }
+  if (o.state === "ask" && ["listen", "dictado"].includes(curQ().type) && e.ctrlKey && e.key === " ") { e.preventDefault(); say(curQ().item.es); return; }
   if (o.state === "ask" && curQ().choices && /^[1-4]$/.test(e.key) && document.activeElement.tagName !== "INPUT") { const btn = document.querySelectorAll(".choice")[+e.key - 1]; if (btn) btn.click(); }
   else if (o.state === "fb" && e.key === "Enter") { e.preventDefault(); next(); }
   else if (o.state === "ask" && e.key === "Enter" && curQ().type === "build") { const c = document.querySelector("[data-act=check]"); if (c) c.click(); }
