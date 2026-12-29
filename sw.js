@@ -1,6 +1,6 @@
 // Pique service worker: lets the app open offline and install to the home screen.
 // Supabase (logins, scores) is never cached; it always goes to the network.
-const VERSION = "pique-v3";
+const VERSION = "pique-v4";
 const APP = ["./", "index.html", "app.js", "course.js", "config.js", "vendor/supabase.js", "manifest.webmanifest",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 
@@ -28,7 +28,7 @@ self.addEventListener("fetch", e => {
   // Anything else off this site (Supabase included): leave alone.
   if (url.origin !== self.location.origin) return;
   // The app itself: network first so updates show up, cache when offline.
-  e.respondWith(fetch(req).then(res => {
+  e.respondWith(fetch(req, {cache: "no-cache"}).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req).then(hit => hit || (req.mode === "navigate" ? caches.match("index.html") : Response.error()))));

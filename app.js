@@ -74,7 +74,58 @@ function saveMe(fn) {
   chain = chain.then(() => write("me", base)).catch(e => { S.unsaved.me = base; onWriteErr(e); });
 }
 function saveSrs() { const body = {items: S.srs, at: Date.now()}; srsChain = srsChain.then(() => write("srs", body)).catch(e => { S.unsaved.srs = body; onWriteErr(e); }); }
-function flushUnsaved() { const u = S.unsaved; S.unsaved = {}; if (u.me) chain = chain.then(() => write("me", u.me)).catch(e => { S.unsaved.me = S.unsaved.me || u.me; }); if (u.srs) srsChain = srsChain.then(() => write("srs", u.srs)).catch(e => { S.unsaved.srs = S.unsaved.srs || u.srs; }); }
+function mergePlayer(base, extra) {
+  if (!base) return clone(extra);
+  if (!extra) return clone(base);
+  const m = clone(base), x = extra;
+  m.xp = Math.max(m.xp || 0, x.xp || 0);
+  m.days = m.days || {}; Object.entries(x.days || {}).forEach(([k, v]) => { m.days[k] = Math.max(m.days[k] || 0, v || 0); });
+  m.done = m.done || {}; Object.entries(x.done || {}).forEach(([k, v]) => { if (v && !m.done[k]) m.done[k] = v; });
+  m.les = m.les || {}; Object.entries(x.les || {}).forEach(([k, v]) => { m.les[k] = Math.max(m.les[k] || 0, v || 0); });
+  m.duel = m.duel || {}; Object.entries(x.duel || {}).forEach(([k, v]) => { if (!m.duel[k] || (v && v.s > m.duel[k].s)) m.duel[k] = v; });
+  if ((x.last || "") > (m.last || "")) { m.last = x.last; m.streak = x.streak || 0; }
+  else if (x.last && x.last === m.last) m.streak = Math.max(m.streak || 0, x.streak || 0);
+  m.placed = !!(m.placed || x.placed);
+  if (!m.nick && x.nick) m.nick = x.nick;
+  if (!m.color && x.color) m.color = x.color;
+  if (!m.goal && x.goal) m.goal = x.goal;
+  if (x.taunt && (!m.taunt || x.taunt.at > m.taunt.at)) m.taunt = x.taunt;
+  m.joined = Math.min(m.joined || Date.now(), x.joined || Date.now());
+  return m;
+}
+function mergeSrs(base, extra) {
+  const m = Object.assign({}, base || {});
+  Object.entries(extra || {}).forEach(([id, v]) => { const b = m[id]; if (!b || (v && v[0] > b[0])) m[id] = v; });
+  return m;
+}
+async function importLocal() {
+  let lm = null, ls = null;
+  try { lm = JSON.parse(localStorage.getItem("pique-me") || "null"); } catch (e) {}
+  try { ls = (JSON.parse(localStorage.getItem("pique-srs") || "null") || {}).items || null; } catch (e) {}
+  if (!lm && !ls) return;
+  const hasAny = (lm && ((lm.xp || 0) > 0 || Object.keys(lm.done || {}).length || Object.keys(lm.les || {}).length)) || (ls && Object.keys(ls).length);
+  if (!hasAny) return;
+  const me = mergePlayer(S.players[S.me], lm);
+  const srs = mergeSrs(S.srs, ls);
+  pending++;
+  try {
+    let r1 = await S.sb.from("players").upsert({id: S.me, data: Object.assign(me, {lastAt: Date.now()}), updated_at: new Date().toISOString()});
+    if (r1.error) throw r1.error;
+    let r2 = await S.sb.from("srs").upsert({id: S.me, items: srs, updated_at: new Date().toISOString()});
+    if (r2.error) throw r2.error;
+    S.mine = me; S.players[S.me] = me; S.srs = srs;
+    try { localStorage.setItem("pique-local-backup", JSON.stringify({me: lm, srs: ls, at: Date.now()})); localStorage.removeItem("pique-me"); localStorage.removeItem("pique-srs"); } catch (e) {}
+    toast("Your progress from this device was added to your account.");
+  } catch (e) { toast("Couldn't add this device's progress yet. It will try again next time."); }
+  finally { pending--; }
+}
+async function flushUnsaved() {
+  const u = S.unsaved; S.unsaved = {};
+  let srvMe = null, srvSrs = null;
+  if (S.sb && S.me) { try { const [p, r] = await Promise.all([S.sb.from("players").select("data").eq("id", S.me).maybeSingle(), S.sb.from("srs").select("items").eq("id", S.me).maybeSingle()]); srvMe = p && p.data && p.data.data; srvSrs = r && r.data && r.data.items; } catch (e) {} }
+  if (u.me) { const body = mergePlayer(srvMe, u.me); S.mine = mergePlayer(body, S.mine); chain = chain.then(() => write("me", body)).catch(e => { S.unsaved.me = S.unsaved.me || body; }); }
+  if (u.srs) { const body = {items: mergeSrs(srvSrs, u.srs.items), at: Date.now()}; srsChain = srsChain.then(() => write("srs", body)).catch(e => { S.unsaved.srs = S.unsaved.srs || body; }); }
+}
 window.addEventListener("online", () => { if (S.unsaved.me || S.unsaved.srs) { flushUnsaved(); toast("Back online. Progress saved."); } });
 let pending = 0;
 async function write(kind, body) {
@@ -747,6 +798,7 @@ async function startOnline(session) {
     S.players = c.players || {}; S.mine = S.players[S.me] || null; S.srs = c.srs || {};
     toast("You're offline. Showing your last saved progress.");
   }
+  if (navigator.onLine !== false) await importLocal();
   S.loaded = true;
   if (S.ov && S.ov.login) { S.ov = null; $("#ov").hidden = true; $("#ov").innerHTML = ""; document.body.classList.remove("lock"); }
   renderMain();
