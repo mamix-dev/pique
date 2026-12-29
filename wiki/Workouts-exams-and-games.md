@@ -14,7 +14,7 @@ Short drills on the choices that trip up most learners:
 Each opens with the rule and examples, then 10 questions. After every answer, Pique shows the reason it's right. Your best score per trainer is saved. Trainer questions don't change your review schedule.
 
 ## Idioms and sayings (Practice > Reference)
-28 expressions people really use, each with audio, its meaning, a word-for-word translation and an example. Quiz yourself (10 questions) or practice them as flashcards. Neither changes your review schedule.
+59 expressions and sayings people really use, each with audio, its meaning, a word-for-word translation and an example. Quiz yourself (10 questions) or practice them as flashcards. Neither changes your review schedule.
 
 ## Level exams and certificates (Practice and Me)
 One exam per level, A1 to C1: 20 questions drawn from the whole level, mostly typed answers. Get 16 right to pass.

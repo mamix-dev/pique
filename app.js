@@ -883,15 +883,15 @@ function viewPracticeHub() {
   h += t("pairs", "Ear training", "Pero or perro? Hablo or habló? Hear one word and pick which it was.");
   h += t("dicts", "Sentence dictation", "Hear a whole sentence and type it. Great for listening and spelling together.");
   h += t("listendrill", "Listening and spelling", audioOK() ? "Hear a word, then type it. Accents count." : "Audio isn't available on this device.");
-  h += t("stories", "Stories and dialogues", "Short stories and conversations for every level, with audio, tap-to-translate and questions.");
+  h += t("stories", "Stories and dialogues", "25 stories and conversations across every level, with audio, tap-to-translate and questions.");
   h += t("write", "Writing journal", "Write on a prompt, check it with a five-point rubric, and keep every entry in your journal.");
   h += `<h2 class="sect">Reference</h2>`;
   h += t("dict", "Word bank", ITEMS.filter(i => i.kind === "v").length + " words and " + ITEMS.filter(i => i.kind === "s").length + " sentences. Search, star favorites, add your own.");
   h += t("verbs", "Verb tables", window.PIQUE_VERBS ? PIQUE_VERBS.list.length + " key verbs in 7 tenses, with the irregulars spelled out." : "Verb tables");
   h += t("grammar", "Grammar guide", "Every grammar tip from the course in one searchable place.");
   h += t("pron", "Pronunciation guide", "How every Spanish letter sounds, where the stress goes, with audio.");
-  h += t("idioms", "Idioms and sayings", (window.PIQUE_IDIOMS || []).length + " expressions with audio, meanings, a quiz and flashcards.");
-  h += t("phrases", "Phrasebook", "Phrases for restaurants, travel, the doctor, romance, work and more, with audio and flashcards.");
+  h += t("idioms", "Idioms and sayings", "About 60 expressions and sayings with audio, meanings, a quiz and flashcards.");
+  h += t("phrases", "Phrasebook", "About 150 phrases in 22 situations: restaurants, travel, renting, the bank, romance, texting and more.");
   h += t("culture", "Culture and countries", "How Spanish sounds in 8 countries, local words, and Spain vs Latin America.");
   h += t("media", "Watch, listen, read", "Podcasts, shows, books and music picked for your level.");
   return h;
@@ -1154,6 +1154,7 @@ function weekStrip(d) {
 
 // ---------- Stories ----------
 function openStories(lv) {
+  if (!window.PIQUE_MORE_LOADED) { loadMore().then(() => openStories(lv)); return; }
   lv = lv || levelOf(S.mine);
   const best = X().st || {};
   const list = (window.PIQUE_STORIES || []).filter(s => s.lv === lv);
@@ -1169,6 +1170,7 @@ function openStory(id) {
 
 // ---------- Phrasebook and culture ----------
 function openPhrases(cat) {
+  if (!window.PIQUE_MORE_LOADED) { loadMore().then(() => openPhrases(cat)); return; }
   const P = window.PIQUE_PHRASES || [];
   if (!cat) { openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Phrasebook</h2><p class="small">Ready-to-use phrases for real situations. Tap to hear, then practice them as flashcards.</p><div class="pgrid">${P.map(p => `<button class="card tile" data-act="phrasecat" data-v="${esc(p.id)}"><b>${esc(p.t)}</b><p>${p.lines.length} phrases</p></button>`).join("")}</div></div>`); return; }
   const p = P.find(x => x.id === cat); if (!p) return;
@@ -1276,10 +1278,12 @@ function startTrainer(id) {
 
 // ---------- Idioms ----------
 function openIdioms() {
+  if (!window.PIQUE_MORE_LOADED) { loadMore().then(() => openIdioms()); return; }
   const I = window.PIQUE_IDIOMS || [];
   openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Idioms and sayings</h2><p class="small">${I.length} expressions people really use. Tap to hear each one.</p><div class="row"><button class="btn gold" data-act="idiomquiz">Quiz me</button><button class="btn ghost" data-act="idiomcards">Flashcards</button></div><ul class="wbl">${I.map(([es, en, lit, ex]) => `<li class="wb"><button class="spk" data-act="say" data-v="${esc(es)}" aria-label="Play">▶</button><div><b lang="es">${esc(es)}</b><small>${esc(en)} · word for word: “${esc(lit)}”</small><small lang="es" class="ex2">${esc(ex)}</small></div></li>`).join("")}</ul></div>`);
 }
 function startIdiomQuiz() {
+  if (!window.PIQUE_MORE_LOADED) { loadMore().then(() => startIdiomQuiz()); return; }
   const I = window.PIQUE_IDIOMS || [];
   const qs = shuffle(I.map((r, k) => [r, k])).slice(0, 10).map(([r, k]) => { const it = {id: "idm." + k, kind: "v", lv: 5, es: r[0], en: r[1], u: {items: []}}; return {item: it, type: "mcR", choices: shuffle([r[1], ...shuffle(I.filter(x => x !== r)).slice(0, 3).map(x => x[1])]), answer: r[1]}; });
   openSession({kind: "idioms", noSrs: true, title: "Idioms quiz", queue: qs});
@@ -1463,7 +1467,7 @@ document.addEventListener("click", e => {
   if (a === "trainergo") return startTrainer(v);
   if (a === "idioms") return openIdioms();
   if (a === "idiomquiz") return startIdiomQuiz();
-  if (a === "idiomcards") return openCards((window.PIQUE_IDIOMS || []).map((r, i) => ({id: "idm." + i, es: r[0], en: r[1], phrase: true})));
+  if (a === "idiomcards") return loadMore().then(() => openCards((window.PIQUE_IDIOMS || []).map((r, i) => ({id: "idm." + i, es: r[0], en: r[1], phrase: true}))));
   if (a === "workout") return startWorkout();
   if (a === "exams") return openExams();
   if (a === "exam") return startExam(+v);
@@ -1596,6 +1600,19 @@ document.addEventListener("click", e => {
     return renderOv();
   }
 });
+
+// ---------- Round 5: extra stories, phrases and idioms, loaded on first use ----------
+let MORE_P = null;
+function loadMore() {
+  if (window.PIQUE_MORE_LOADED) return Promise.resolve(true);
+  if (MORE_P) return MORE_P;
+  return MORE_P = new Promise(res => {
+    const s = document.createElement("script"); s.src = "more.js";
+    const done = ok => { window.PIQUE_MORE_LOADED = window.PIQUE_MORE_LOADED || !ok; res(ok); };
+    s.onload = () => done(true); s.onerror = () => { MORE_P = null; done(false); };
+    document.head.appendChild(s);
+  });
+}
 
 // ---------- Hot reload ----------
 try { window.claude?.hot?.snapshot(() => ({tab: S.tab})); } catch (e) {}
