@@ -409,7 +409,7 @@ function renderMain() {
   m.className = "v-" + S.tab;
   if (!S.loaded) { m.innerHTML = `<div class="empty">${S.timedOut ? "" : `<div class="spin"></div>`}<p>${S.timedOut ? "Your saved progress can't be reached yet. It will load when the connection comes back." : "Loading your progress..."}</p></div>`; return; }
   if (!S.mine) { if (!S.ov) openWelcome(); m.innerHTML = ""; return; }
-  m.innerHTML = S.tab === "learn" ? viewLearn() : S.tab === "duel" ? viewDuel() : S.tab === "practice" ? viewPractice() : viewMe();
+  m.innerHTML = S.tab === "learn" ? viewLearn() : S.tab === "duel" ? viewDuel() : S.tab === "practice" ? viewPractice() : S.tab === "media" ? viewMedia() : viewMe();
 }
 function rivalStrip() {
   const r = rivals()[0];
@@ -612,6 +612,11 @@ function mediaItem(m) {
   const title = m.url && /^https:\/\//.test(m.url) ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.t)} ↗</a>` : esc(m.t);
   return `<li class="mi"><span class="mk k-${esc(m.k)}">${esc(KIND[m.k] || m.k)}</span><div><b>${title}</b><p>${esc(m.why)}</p><small>${esc(m.where || "")}</small></div></li>`;
 }
+function viewMedia() {
+  const cur = levelOf(S.mine), lv = S.mediaLv || cur;
+  const L = LEVELS[lv - 1], M = (window.PIQUE_MEDIA || {})[lv] || [];
+  return `<h2 class="sect">${lv === cur ? "Picks for your level" : esc(L.name) + " picks"} <small class="small">· ${esc(L.cefr)}</small></h2>${levelPicker(lv, "mediatab")}<p class="small">A little real Spanish every day goes a long way. Pick what you enjoy; understanding most of it is the sweet spot.</p><ul class="media">${M.map(mediaItem).join("")}</ul><p class="small">Where something says Netflix or another service, availability depends on your country.</p>`;
+}
 function openMedia(lv) {
   lv = lv || levelOf(S.mine);
   const L = LEVELS[lv - 1], M = (window.PIQUE_MEDIA || {})[lv] || [];
@@ -703,7 +708,8 @@ document.addEventListener("click", e => {
   if (a === "listendrill") { if (!audioOK()) return toast("Audio isn't available on this device."); return startDrill("dictado"); }
   if (a === "duel") return startDuel();
   if (a === "read") return openRead();
-  if (a === "media") return openMedia();
+  if (a === "media") { S.tab = "media"; S.mediaLv = 0; if (S.ov) closeOv(); else renderMain(); window.scrollTo(0, 0); return; }
+  if (a === "mediatab") { S.mediaLv = +v; return renderMain(); }
   if (a === "medialv") return openMedia(+v);
   if (a === "readlv") return openRead(+v);
   if (a === "write") return openWrite();
