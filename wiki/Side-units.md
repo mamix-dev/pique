@@ -1,6 +1,6 @@
 # Side units
 
-Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 119 topics in 19 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
+Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 127 topics in 20 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
 
 ## How they work
 - **Open them:** Learn tab > Side units card, or Practice > Side units.
@@ -63,6 +63,16 @@ Side units are optional topic courses outside the main path: Spanish for the thi
 - Literatura (Literature) · B2
 - Teatro y danza (Theater and dance) · B1
 - Fotografía (Photography) · A2
+
+### Architecture (Arquitectura)
+- Partes de un edificio (Parts of a building) · A2
+- Estilos a través de la historia (Styles through history) · B1
+- Al-Ándalus: la Alhambra y la Mezquita (Islamic Spain: the Alhambra and the Mosque) · B1
+- Gaudí y el modernismo (Gaudí and Catalan modernisme) · B1
+- Arquitectura precolombina (Pre-Columbian architecture) · B1
+- Arquitectura moderna y sostenible (Modern and sustainable architecture) · B2
+- La ciudad: plazas y urbanismo (Cities: squares and urban planning) · B2
+- El oficio del arquitecto (Working as an architect) · B2
 
 ### Sports (Deportes)
 - Fútbol (Soccer) · A2
