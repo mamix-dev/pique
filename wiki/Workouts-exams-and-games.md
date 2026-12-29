@@ -24,11 +24,19 @@ One exam per level, A1 to C1: 20 questions drawn from the whole level, mostly ty
 - Me > Certificates shows how many you've passed.
 
 ## Games (Practice)
-- **Word match**: pair 6 Spanish words with their meanings, against the clock. Score = 600, minus 10 per second and 25 per miss (at least 50). +10 XP a game. Your best score is saved.
-- **Ahorcado (hangman)**: guess the Spanish word from its meaning, letter by letter. Six lives. Accents come for free: guessing a also reveals á. +10 XP per word; your best win streak is saved. On a computer you can type the letters.
-- **Speed round** and the **idioms quiz** are also linked from Games.
+Thirteen games, all using words at your level (or words you've already studied). Every game gives XP, and your best score in each one is saved to your account and shown on the Duel tab next to your partner's, under **Game records**.
+- **Palabra del día**: one five-letter Spanish word a day, the same for both of you. Six tries; green means right letter, right spot, gold means it's in the word somewhere else. Accents don't count. The Duel tab shows how many tries each of you needed today, and who won.
+- **Sopa de letras**: a word search. Find the Spanish word for each English clue; tap its first letter, then its last. Faster scores higher.
+- **Memoria**: flip cards to match Spanish words with their meanings. Fewer moves and less time score higher.
+- **Lluvia de palabras**: English words fall; type the Spanish before they land. Three lives, and it speeds up. Accents are optional.
+- **¿Verdadero o falso?**: 45 seconds. Does the Spanish word mean what it says? Wrong answers take a point off. Keys: V or F.
+- **¿El o la?**: 30 seconds to sort nouns by gender. Keys: E or L. Tricky ones like el problema and la mano show up at the end if you missed them.
+- **Emoji**: name 10 emoji in Spanish.
+- **Conjugation race**: 60 seconds of typed verb forms, with tenses unlocked by your level.
+- **Sentence scramble**: put 8 sentences back in order.
+- **Word match**, **Ahorcado (hangman)**, **Speed round** and the **Idioms quiz**, as before.
 
-Games use words you've already studied, or words at your level if you're just starting.
+Games never change your review schedule, so playing them doesn't disturb your spaced review.
 
 ## Backup and restore (Me)
 Your progress already saves to your account. **Download my backup** gives you your own copy as a file. **Restore** reads a backup file and only adds: for every unit, word, score and setting it keeps whichever is further along, the file or your account. Nothing you've done gets undone, and anything in the file that isn't Pique data is ignored.
@@ -37,4 +45,4 @@ Your progress already saves to your account. **Download my backup** gives you yo
 On a computer, press **?** any time outside a question to see every shortcut.
 
 ## New badges
-Certificado (pass a level exam), Graduado (pass all five), Constante (7 daily workouts), Ahorcado (5 hangman wins in a row) and Memoria (400 in word match), for 27 badges in total.
+Certificado (pass a level exam), Graduado (pass all five), Constante (7 daily workouts), Ahorcado (5 hangman wins in a row), Memoria (400 in word match), Adivino (solve the Palabra del día in 3 tries or fewer) and Jugón (set a score in 8 different games).

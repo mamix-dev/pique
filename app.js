@@ -98,6 +98,8 @@ function mergePlayer(base, extra) {
   m.bestStreak = Math.max(m.bestStreak || 0, x.bestStreak || 0);
   m.freezes = Math.max(m.freezes || 0, x.freezes || 0);
   m.wkN = Math.max(m.wkN || 0, x.wkN || 0);
+  if (x.wd) { m.wd = m.wd || {}; Object.entries(x.wd).forEach(([k, n]) => { if (n && (!m.wd[k] || n < m.wd[k])) m.wd[k] = n; }); }
+  if (x.wdr && (!m.wdr || (x.wdr.d || "") > (m.wdr.d || ""))) m.wdr = x.wdr;
   if (x.sx) { m.sx = m.sx || {}; Object.entries(x.sx).forEach(([k, p]) => { if (!p) return; const c = m.sx[k] = Object.assign({}, m.sx[k] || {}); c.l = Math.max(c.l || 0, p.l || 0); if (p.r != null || c.r != null) c.r = Math.max(c.r || 0, p.r || 0); }); }
   if ((x.wk || "") > (m.wk || "")) m.wk = x.wk;
   if (x.cert) { m.cert = m.cert || {}; Object.entries(x.cert).forEach(([k, c]) => { if (c && (!m.cert[k] || (c.s || 0) > (m.cert[k].s || 0))) m.cert[k] = Object.assign({}, c, m.cert[k] && m.cert[k].d < c.d ? {d: m.cert[k].d} : {}); }); }
@@ -427,6 +429,8 @@ function finish() {
     if (pass) { xp += 150; saveMe(d => { d.cert = d.cert || {}; const c = d.cert[lv]; if (!c || o.right > c.s) d.cert[lv] = {d: c ? c.d : dkey(), s: o.right}; d.done = d.done || {}; UNITS.filter(x => x.lv <= lv).forEach(x => { if (!d.done[x.id]) d.done[x.id] = "t"; }); }); msg = "Passed with " + o.right + " of 20. Your certificate is ready."; }
     else msg = "You got " + o.right + " of 20. You need 16. Work through the units and try again.";
   } else if (o.kind === "side") { xp += 20; const id = o.sideId; let n = 0; saveMe(d => { d.sx = d.sx || {}; const p = d.sx[id] = d.sx[id] || {}; p.l = (p.l || 0) + 1; n = p.l; }); msg = n === 2 ? "Side unit finished. Its words now come back in your reviews." : n > 2 ? "Practice done. These words stay in your reviews." : "Lesson 1 of 2 done. One more finishes this side unit.";
+  } else if (o.kind === "crace") { xp += 10; const prev = ((S.mine.best || {}).cr) || 0; saveMe(d => { d.best = d.best || {}; d.best.cr = Math.max(d.best.cr || 0, o.right); }); msg = o.right > prev ? "New record: " + o.right + " verb forms in 60 seconds!" : o.right + " right. Your best is " + prev + ".";
+  } else if (o.kind === "scramble") { xp += 10; saveMe(d => { d.best = d.best || {}; d.best.scr = Math.max(d.best.scr || 0, o.right); }); msg = o.right + " of " + o.answered + " sentences rebuilt on the first try.";
   } else if (o.kind === "mist") { xp += 10; const left = mistakeItems().length; msg = left ? left + " mistakes left in your notebook. Each clears after two right answers in a row." : "Notebook cleared. ¡Perfecto!";
   } else if (o.kind === "review" || o.kind === "drill") { xp += 10; msg = "Nice work. Reviewed words come back right before you'd forget them."; }
   o.final = {xp, acc, msg, pass};
@@ -525,6 +529,7 @@ function viewDuel() {
   for (let i = 13; i >= 0; i--) { const k = keyAgo(i); h += `<div class="col" title="${k}">${pl.map(p => `<i style="height:${((p.d.days || {})[k] || 0) / mx * 100}%;background:${esc(p.d.color || "#1f6fd1")}"></i>`).join("")}<small>${new Date(k + "T12:00").toLocaleDateString(undefined, {weekday: "narrow"})}</small></div>`; }
   h += `</div><div class="legend">${pl.map(p => `<span><i style="background:${esc(p.d.color || "#1f6fd1")}"></i>${esc(nameOf(p.id, p.d))}</span>`).join("")}</div></section>`;
   if (r) { const a = (me.best && me.best.speed) || 0, b = (r.d.best && r.d.best.speed) || 0; h += `<section class="card"><h3>Speed round records</h3><p>You: <b>${a}</b> · ${esc(nameOf(r.id, r.d))}: <b>${b}</b>. ${a === b ? "Dead even." : a > b ? "You hold the record." : "Beat " + b + " to take the record."}</p><button class="btn" data-act="speed">Play a speed round</button></section>`; }
+  h += gameRecords(me, r);
   h += `<div class="row">`;
   h += `<button class="btn ghost" data-act="taunt">Send some trash talk</button>`;
   if (r && !todayXp(r.d)) h += `<button class="btn ghost" data-act="nudge">Nudge ${esc(nameOf(r.id, r.d))}</button>`;
@@ -615,7 +620,7 @@ function viewSession() {
     if (r && !S.local) { const a = todayXp(S.mine), b = todayXp(r.d); extra = `<p class="small">${a === b ? "You and " + esc(nameOf(r.id, r.d)) + " are tied today." : a > b ? "You're " + (a - b) + " XP ahead of " + esc(nameOf(r.id, r.d)) + " today." : esc(nameOf(r.id, r.d)) + " is " + (b - a) + " XP ahead of you today. Go again?"}</p>`; }
     const party = f.pass !== false && (f.acc >= 0.6 || o.kind === "duel");
     const conf = party ? `<div class="confetti" aria-hidden="true">${Array.from({length: 36}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.12}s;--r:${(i * 53) % 360}deg;--c:${["#c8102e", "#f1b400", "#1e9e5a", "#1f6fd1", "#ef7d10"][i % 5]}"></i>`).join("")}</div>` : "";
-    return `<div class="sess done">${conf}<div class="qbody center"><p class="eyebrow">${esc(o.title)}</p><h2>${f.pass === false ? "Not this time" : o.kind === "duel" ? o.score.toLocaleString() + " points" : o.kind === "speed" ? o.right + " right" : "¡Muy bien!"}</h2><div class="stats"><div><b>+${f.xp}</b><small>XP</small></div><div><b>${Math.round(f.acc * 100)}%</b><small>first try</small></div><div><b>${o.best}</b><small>best combo</small></div></div><p>${esc(f.msg)}</p>${o.kind === "exam" && f.pass ? `<button class="btn" data-act="cert" data-v="${o.level.lv}">See certificate</button>` : ""}${extra}</div><div class="sfoot"><button class="btn gold big" data-act="close">Continue</button></div></div>`;
+    return `<div class="sess done">${conf}<div class="qbody center"><p class="eyebrow">${esc(o.title)}</p><h2>${f.pass === false ? "Not this time" : o.kind === "duel" ? o.score.toLocaleString() + " points" : (o.kind === "speed" || o.kind === "crace") ? o.right + " right" : "¡Muy bien!"}</h2><div class="stats"><div><b>+${f.xp}</b><small>XP</small></div><div><b>${Math.round(f.acc * 100)}%</b><small>first try</small></div><div><b>${o.best}</b><small>best combo</small></div></div><p>${esc(f.msg)}</p>${o.kind === "exam" && f.pass ? `<button class="btn" data-act="cert" data-v="${o.level.lv}">See certificate</button>` : ""}${extra}</div><div class="sfoot"><button class="btn gold big" data-act="close">Continue</button></div></div>`;
   }
   const q = curQ(), fb = o.state === "fb";
   const pct = Math.min(100, o.idx / Math.max(o.total, o.queue.length) * 100);
@@ -628,7 +633,7 @@ function viewSession() {
     const correct = q.choices ? q.answer : (q.type === "clozeType" ? i.es : q.type === "type" || q.type === "dictado" ? i.es : i.es);
     foot = `<div class="fb ${r.ok ? "ok" : "no"}"><div><b>${r.ok ? (r.near ? "Almost. Watch the accents." : pick(["¡Correcto!", "¡Eso es!", "¡Perfecto!", "¡Genial!"])) + (r.gain ? ` <span class="gain">+${r.gain}</span>` : "") : "Correct answer:"}</b>${!r.ok || r.near ? `<p class="ans">${esc(correct)}</p>` : ""}${q.item.kind === "s" && q.type !== "cloze" ? `<p class="small">${esc(i.en)}</p>` : ""}${i.why ? `<p class="why">${esc(i.why)}</p>` : ""}${r.ok ? "" : (["type", "clozeType", "translate", "dictado", "build", "conj", "dictS"].includes(q.type) ? `<button class="link" data-act="override">I was right, count it</button>` : "")}</div><button class="btn ${r.ok ? "green" : "red"} big" data-act="next" autofocus>Continue</button></div>`;
   }
-  const timer = o.kind === "speed" ? `<span class="pts">${Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000))}s · ${o.right} right</span>` : o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
+  const timer = (o.kind === "speed" || o.kind === "crace") ? `<span class="pts">${Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000))}s · ${o.right} right</span>` : o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
   const kh = q.choices ? "Keys: 1 to 4 to answer, Enter to continue, Esc to quit" : q.type === "build" ? "Keys: 1 to 9 picks a word, Backspace removes, Enter checks" : q.type === "speak" ? "Keys: Space to speak, Enter to continue" : ["listen", "dictado", "pair", "dictS"].includes(q.type) ? "Keys: Ctrl+Space replays, Enter checks" : "Keys: Enter checks, Enter again continues";
   return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}</div><div class="qbody">${qPrompt(q)}${qInput(q)}</div><div class="sfoot">${foot}</div></div>`;
 }
@@ -876,7 +881,7 @@ function viewPracticeHub() {
   h += t("side", "Side units", sideTopicCount() + " optional topics: philosophy, history, tech, sports, food, film, nature and more.");
   h += t("trainers", "Focus trainers", "Subjunctive, por or para, ser or estar, preterite or imperfect, false friends. Every answer explained.");
   h += t("exams", "Level exams", "20 questions per level. Pass and get a certificate you can print." + (d.cert ? " Passed: " + Object.keys(d.cert).length + " of " + LEVELS.length + "." : ""));
-  h += t("games", "Games", "Word match, Ahorcado (hangman), speed round and an idioms quiz.");
+  h += t("games", "Games", "13 games: a daily word puzzle you both play, word search, memory, falling words, el or la, emoji, conjugation race and more.");
   h += t("speed", "Speed round", "60 seconds, as many right as you can. " + (best ? "Your best: " + best + "." : "Set your first record."));
   h += t("verbdrill", "Verb drill", "Type the right form: tener, nosotros, preterite. Tenses unlock with your level.");
   h += t("speakdrill", "Speaking", speakOK() ? "Say words and sentences out loud. Your phone checks your pronunciation." : "Say it out loud, then compare. Voice checking works in Chrome, Edge or Safari.");
@@ -950,7 +955,7 @@ function startSpeed() {
   openSession({kind: "speed", title: "Speed round", queue: qs, deadline: Date.now() + 60000});
 }
 setInterval(() => {
-  const o = S.ov; if (!o || o.type !== "session" || o.kind !== "speed" || o.state === "done" || o.state === "intro") return;
+  const o = S.ov; if (!o || o.type !== "session" || (o.kind !== "speed" && o.kind !== "crace") || o.state === "done" || o.state === "intro") return;
   const left = Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000));
   const el = document.querySelector("#ov .pts"); if (el) el.textContent = left + "s · " + o.right + " right";
   if (left <= 0) finish();
@@ -1400,6 +1405,7 @@ function cleanBackup(obj) {
   const player = {xp: num(p.xp), days: keepNums(p.days), les: keepNums(p.les), best: keepNums(p.best), bestStreak: num(p.bestStreak), freezes: Math.min(3, num(p.freezes)), placed: !!p.placed, last: typeof p.last === "string" ? p.last.slice(0, 10) : undefined, streak: num(p.streak), wkN: num(p.wkN)};
   player.done = Object.fromEntries(Object.entries(p.done || {}).filter(([k, v]) => UNITS.some(u => u.id === k) && v).map(([k, v]) => [k, String(v).slice(0, 2)]));
   if (p.stats) player.stats = {ans: num(p.stats.ans), right: num(p.stats.right)};
+  if (p.wd && typeof p.wd === "object") player.wd = Object.fromEntries(Object.entries(p.wd).filter(([k, n]) => /^\d{4}-\d\d-\d\d$/.test(k)).slice(-40).map(([k, n]) => [k, Math.min(7, Math.max(1, num(n)))]));
   if (p.sx && typeof p.sx === "object") player.sx = Object.fromEntries(Object.entries(p.sx).filter(([k, x]) => /^x\.[a-z]+\.[a-z0-9]+$/.test(k) && x && typeof x === "object").slice(0, 500).map(([k, x]) => [k, {l: num(x.l), r: Math.min(3, num(x.r))}]));
   if (p.cert && typeof p.cert === "object") player.cert = Object.fromEntries(Object.entries(p.cert).filter(([k, c]) => +k >= 1 && +k <= LEVELS.length && c && typeof c.d === "string").map(([k, c]) => [k, {d: c.d.slice(0, 10), s: Math.min(20, num(c.s))}]));
   if (p.duel && typeof p.duel === "object") player.duel = Object.fromEntries(Object.entries(p.duel).filter(([k, x]) => /^\d{4}-\d\d-\d\d$/.test(k) && x && typeof x === "object").map(([k, x]) => [k, {s: num(x.s), c: num(x.c), t: num(x.t)}]));
@@ -1482,7 +1488,7 @@ document.addEventListener("click", e => {
   if (a === "exportbk") return exportBackup();
   if (a === "shortcuts") return openShortcuts();
 });
-function openGames() {
+function openGamesOld() {
   const b = (S.mine && S.mine.best) || {};
   openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Games</h2><button class="card tile" data-act="match"><b>Word match</b><p>Pair 6 words with their meanings, against the clock.${b.match ? " Best: " + b.match + " points." : ""}</p></button><button class="card tile" data-act="hang"><b>Ahorcado (hangman)</b><p>Guess the Spanish word from its meaning, letter by letter.${b.hang ? " Best streak: " + b.hang + "." : ""}</p></button><button class="card tile" data-act="speed"><b>Speed round</b><p>60 seconds, as many right as you can.${b.speed ? " Best: " + b.speed + "." : ""}</p></button><button class="card tile" data-act="idiomquiz"><b>Idioms quiz</b><p>What does “tomar el pelo” really mean?</p></button></div>`);
 }
@@ -1613,6 +1619,275 @@ function loadMore() {
     document.head.appendChild(s);
   });
 }
+
+// ---------- Round 6: more games ----------
+const ART_RE = /^(el|la|los|las|un|una|unos|unas)\s+/i;
+const fold = s => String(s).toLowerCase().replace(/ñ/g, "\u0001").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0001/g, "ñ");
+function wordItems(opts = {}) {
+  const lv = opts.lv || levelOf(S.mine), min = opts.min || 3, max = opts.max || 9;
+  const seen = Object.keys(S.srs).map(id => ITEM[id]).filter(i => i && i.kind === "v");
+  const base = (seen.length >= (opts.need || 12) ? seen : ITEMS.filter(i => i.kind === "v" && i.lv <= lv));
+  const out = [], used = new Set();
+  base.forEach(i => { const w = i.es.replace(ART_RE, "").split(" / ")[0]; if (!/^[a-záéíóúüñ]+$/i.test(w) || w.length < min || w.length > max) return; const f = fold(w); if (used.has(f)) return; used.add(f); out.push({w, f, en: i.en, item: i}); });
+  return shuffle(out);
+}
+function setBest(key, val) { const prev = ((S.mine.best || {})[key]) || 0; if (val > prev) saveMe(d => { d.best = d.best || {}; d.best[key] = Math.max(d.best[key] || 0, val); }); return {prev, rec: val > prev}; }
+function gameOver(title, score, unit, key, xp, extra = "") {
+  const r = setBest(key, score); award(xp); sfx(r.rec ? "win" : "ok");
+  return `<div class="gover"><p class="eyebrow">${esc(title)}</p><h2>${score} ${esc(unit)}</h2><p>${r.rec ? (r.prev ? "New record! Your best was " + r.prev + "." : "First record set.") : "Your best: " + r.prev + "."} +${xp} XP.</p>${extra}</div>`;
+}
+function liveGame(st) { return S.ov && S.ov.game === st; }
+
+// ---- Palabra del día (daily 5-letter word, same for both players) ----
+function dailyWord(key = dkey()) {
+  const pool = []; const seen = new Set();
+  ITEMS.filter(i => i.kind === "v" && i.lv <= 3).forEach(i => { const w = i.es.replace(ART_RE, "").split(" / ")[0]; const f = fold(w); if (/^[a-zñ]{5}$/.test(f) && !seen.has(f)) { seen.add(f); pool.push({w, f, en: i.en}); } });
+  pool.sort((a, b) => a.f < b.f ? -1 : 1);
+  const r = seedRng("palabra-" + key); return pool[Math.floor(r() * pool.length)];
+}
+function wdScore(rows, ans) {
+  return rows.map(g => { const res = Array(5).fill("n"), left = {}; [...ans].forEach((c, i) => { if (g[i] === c) res[i] = "y"; else left[c] = (left[c] || 0) + 1; }); [...g].forEach((c, i) => { if (res[i] !== "y" && left[c]) { res[i] = "m"; left[c]--; } }); return res; });
+}
+function openWordle() {
+  const t = dkey(), W = dailyWord(t); if (!W) return;
+  const done = ((S.mine.wd || {})[t]);
+  const st = {W, rows: [], cur: "", over: done ? (done <= 6 ? "win" : "lose") : null, replay: !!done};
+  if (done) st.rows = (S.mine.wdr && S.mine.wdr.d === t && Array.isArray(S.mine.wdr.g)) ? S.mine.wdr.g.slice(0, 6) : [];
+  openSimple(() => {
+    const sc = wdScore(st.rows, W.f), keys = {};
+    st.rows.forEach((g, r) => [...g].forEach((c, i) => { const v = sc[r][i]; if (keys[c] !== "y") keys[c] = v === "y" ? "y" : (keys[c] === "m" || v === "m") ? "m" : "n"; }));
+    const grid = Array.from({length: 6}, (_, r) => { const g = st.rows[r] || (r === st.rows.length && !st.over ? st.cur.padEnd(5) : "     "); return `<div class="wrow">${[...g].map((c, i) => `<span class="wc2 ${st.rows[r] ? sc[r][i] : ""}">${esc(c.trim().toUpperCase())}</span>`).join("")}</div>`; }).join("");
+    const r = rivals()[0], rv = r && (r.d.wd || {})[t];
+    const msg = st.over ? `<div class="tip"><b>${st.over === "win" ? "¡Bien! " + st.rows.length + " of 6" : "The word was " + W.w.toUpperCase()}</b><p lang="es">${esc(W.w)} · ${esc(W.en)}</p><button class="spk" data-act="say" data-v="${esc(W.w)}">▶</button>${r ? `<p class="small">${esc(nameOf(r.id, r.d))}: ${rv ? (rv <= 6 ? rv + " of 6" : "didn't get it") : "hasn't played yet"}.</p>` : ""}<p class="small">A new word every day at midnight.</p></div>` : "";
+    const kb = ["qwertyuiop", "asdfghjklñ", "zxcvbnm"].map((row, k) => `<div class="krow">${k === 2 ? `<button class="key wide" data-act="wdenter">Enter</button>` : ""}${[...row].map(c => `<button class="key ${keys[c] || ""}" data-act="wdkey" data-v="${c}">${c}</button>`).join("")}${k === 2 ? `<button class="key wide" data-act="wdback" aria-label="Delete">⌫</button>` : ""}</div>`).join("");
+    return `<div class="sheet"><button class="x" data-act="close">×</button><p class="eyebrow">Palabra del día · ${esc(t)}</p><h2>Guess the Spanish word</h2><p class="small">Five letters, six tries. Green is the right letter in the right spot, gold is in the word but elsewhere. Accents don't count. You both get the same word.</p><div class="wgrid">${grid}</div>${msg}${st.over ? "" : kb}</div>`;
+  }, {game: st, wordle: st});
+}
+function wdType(k) {
+  const st = S.ov && S.ov.wordle; if (!st || st.over) return;
+  if (k === "enter") {
+    if (st.cur.length < 5) { toast("Five letters, please."); return; }
+    st.rows.push(st.cur); st.cur = "";
+    const win = st.rows[st.rows.length - 1] === st.W.f;
+    if (win || st.rows.length >= 6) {
+      st.over = win ? "win" : "lose";
+      const n = win ? st.rows.length : 7, t = dkey(), g = st.rows.slice();
+      saveMe(d => { d.wd = d.wd || {}; if (!d.wd[t] || n < d.wd[t]) d.wd[t] = n; const ks = Object.keys(d.wd).sort(); while (ks.length > 40) delete d.wd[ks.shift()]; d.wdr = {d: t, g}; if (win) { d.best = d.best || {}; d.best.wdwins = (d.best.wdwins || 0) + 1; } });
+      award(win ? 10 + (7 - n) * 5 : 5); sfx(win ? "win" : "no");
+    }
+  } else if (k === "back") st.cur = st.cur.slice(0, -1);
+  else if (/^[a-zñ]$/.test(k) && st.cur.length < 5) st.cur += k;
+  renderOv();
+}
+
+// ---- Sopa de letras (word search: find the Spanish for each English clue) ----
+function startWordSearch() {
+  const N = 9, words = wordItems({min: 3, max: 8}).slice(0, 7);
+  if (words.length < 4) { toast("Finish a lesson first, then come back to play."); return; }
+  const grid = Array.from({length: N}, () => Array(N).fill("")), placed = [];
+  const dirs = [[0, 1], [1, 0], [1, 1], [-1, 1]];
+  words.forEach(wd => {
+    const L = wd.f.toUpperCase();
+    for (let tries = 0; tries < 200; tries++) {
+      const [dr, dc] = pick(dirs), r0 = Math.floor(Math.random() * N), c0 = Math.floor(Math.random() * N);
+      const cells = [...L].map((ch, i) => [r0 + dr * i, c0 + dc * i]);
+      if (cells.some(([r, c]) => r < 0 || c < 0 || r >= N || c >= N)) continue;
+      if (cells.some(([r, c], i) => grid[r][c] && grid[r][c] !== L[i])) continue;
+      cells.forEach(([r, c], i) => grid[r][c] = L[i]); placed.push(Object.assign({cells}, wd)); break;
+    }
+  });
+  const AB = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+  grid.forEach(row => row.forEach((v, c) => { if (!v) row[c] = AB[Math.floor(Math.random() * AB.length)]; }));
+  const st = {N, grid, placed, found: {}, sel: null, t0: Date.now(), done: null};
+  openSimple(() => {
+    if (st.done) return `<div class="sheet"><button class="x" data-act="close">×</button>${st.done}<div class="row"><button class="btn gold" data-act="wsearch">Play again</button><button class="btn ghost" data-act="games">More games</button></div></div>`;
+    const on = {}; placed.forEach((p, k) => { if (st.found[k]) p.cells.forEach(([r, c]) => on[r + "," + c] = 1); });
+    return `<div class="sheet"><button class="x" data-act="close">×</button><h2>Sopa de letras</h2><p class="small">Find the Spanish word for each clue. Tap its first letter, then its last.</p><div class="wsg" style="--n:${N}">${grid.map((row, r) => row.map((ch, c) => `<button class="wsc ${on[r + "," + c] ? "f" : ""} ${st.sel && st.sel[0] === r && st.sel[1] === c ? "s" : ""}" data-act="wscell" data-v="${r},${c}">${ch}</button>`).join("")).join("")}</div><ul class="wsl">${placed.map((p, k) => `<li class="${st.found[k] ? "f" : ""}">${esc(p.en)}${st.found[k] ? ` · <b lang="es">${esc(p.w)}</b>` : ""}</li>`).join("")}</ul></div>`;
+  }, {game: null, wsearch: st});
+  S.ov.game = st;
+}
+function tapWordSearch(v) {
+  const st = S.ov && S.ov.wsearch; if (!st || st.done) return;
+  const [r, c] = v.split(",").map(Number);
+  if (!st.sel) { st.sel = [r, c]; return renderOv(); }
+  const [r0, c0] = st.sel; st.sel = null;
+  const k = st.placed.findIndex((p, i) => { if (st.found[i]) return false; const a = p.cells[0], b = p.cells[p.cells.length - 1]; return (a[0] === r0 && a[1] === c0 && b[0] === r && b[1] === c) || (b[0] === r0 && b[1] === c0 && a[0] === r && a[1] === c); });
+  if (k >= 0) { st.found[k] = true; sfx("ok"); say(st.placed[k].w); }
+  if (Object.keys(st.found).length === st.placed.length) { const secs = Math.round((Date.now() - st.t0) / 1000); st.done = gameOver("Sopa de letras", Math.max(50, 700 - secs * 3), "points", "ws", 15, `<p class="small">All ${st.placed.length} words in ${secs} seconds.</p>`); }
+  renderOv();
+}
+
+// ---- Memory match ----
+function startMemory() {
+  const ws = wordItems({min: 2, max: 14}).slice(0, 6);
+  if (ws.length < 4) { toast("Finish a lesson first, then come back to play."); return; }
+  const cards = shuffle([...ws.map((w, k) => ({k, t: w.w, es: 1})), ...ws.map((w, k) => ({k, t: w.en, es: 0}))]);
+  const st = {cards, open: [], got: {}, moves: 0, t0: Date.now(), lock: false, done: null, n: ws.length};
+  openSimple(() => st.done ? `<div class="sheet"><button class="x" data-act="close">×</button>${st.done}<div class="row"><button class="btn gold" data-act="memory">Play again</button><button class="btn ghost" data-act="games">More games</button></div></div>` : `<div class="sheet"><button class="x" data-act="close">×</button><div class="row between"><h2>Memoria</h2><span class="pts">${st.moves} moves</span></div><p class="small">Flip two cards. Match each Spanish word with its meaning.</p><div class="memg">${st.cards.map((c, j) => { const up = st.got[c.k] || st.open.includes(j); return `<button class="memc ${up ? "up" : ""} ${st.got[c.k] ? "got" : ""}" data-act="memflip" data-v="${j}" ${st.got[c.k] ? "disabled" : ""} ${c.es ? 'lang="es"' : ""}>${up ? esc(c.t) : "?"}</button>`; }).join("")}</div></div>`, {memory: st});
+  S.ov.game = st;
+}
+function flipMemory(j) {
+  const st = S.ov && S.ov.memory; if (!st || st.lock || st.done || st.open.includes(j) || st.got[st.cards[j].k]) return;
+  st.open.push(j); if (st.cards[j].es) say(st.cards[j].t);
+  if (st.open.length === 2) {
+    st.moves++; const [a, b] = st.open.map(x => st.cards[x]);
+    if (a.k === b.k && a.es !== b.es) { st.got[a.k] = true; st.open = []; sfx("ok"); }
+    else { st.lock = true; setTimeout(() => { if (!liveGame(st)) return; st.open = []; st.lock = false; renderOv(); }, 900); }
+  }
+  if (Object.keys(st.got).length === st.n) { const secs = Math.round((Date.now() - st.t0) / 1000); st.done = gameOver("Memoria", Math.max(50, 600 - st.moves * 15 - secs * 2), "points", "mem", 10, `<p class="small">${st.moves} moves, ${secs} seconds.</p>`); }
+  renderOv();
+}
+
+// ---- Timed tap games: true or false, el or la, emoji guess ----
+function tickGame(st, ms, end) {
+  st.end = Date.now() + ms;
+  const iv = setInterval(() => {
+    if (!liveGame(st) || st.done) { clearInterval(iv); return; }
+    const left = Math.max(0, Math.ceil((st.end - Date.now()) / 1000));
+    const el = document.querySelector("#ov .gclock"); if (el) el.textContent = left + "s";
+    if (left <= 0) { clearInterval(iv); end(); }
+  }, 200);
+}
+function startTF() {
+  const ws = wordItems({min: 2, max: 18, need: 10}); if (ws.length < 6) { toast("Finish a lesson first, then come back to play."); return; }
+  const st = {ws, i: 0, right: 0, wrong: 0, q: null, done: null, last: null};
+  const nextQ = () => { const w = st.ws[st.i++ % st.ws.length], truth = Math.random() < 0.5; const other = st.ws.find(x => x.en !== w.en && x !== w) || w; st.q = {es: w.w, en: truth ? w.en : other.en, truth: truth || other.en === w.en}; };
+  nextQ(); st.next = nextQ;
+  openSimple(() => st.done ? `<div class="sheet"><button class="x" data-act="close">×</button>${st.done}<div class="row"><button class="btn gold" data-act="tfgame">Play again</button><button class="btn ghost" data-act="games">More games</button></div></div>` : `<div class="sheet"><button class="x" data-act="close">×</button><div class="row between"><h2>¿Verdadero o falso?</h2><span class="pts"><span class="gclock">45s</span> · ${st.right} right</span></div><div class="tfq ${st.last || ""}"><b lang="es">${esc(st.q.es)}</b><span>means</span><b>${esc(st.q.en)}</b></div><div class="row tfb"><button class="btn green big" data-act="tfans" data-v="1">Verdadero</button><button class="btn red big" data-act="tfans" data-v="0">Falso</button></div><p class="small">Keys: V or ← for true, F or → for false.</p></div>`, {tf: st});
+  S.ov.game = st;
+  tickGame(st, 45000, () => { st.done = gameOver("¿Verdadero o falso?", Math.max(0, st.right - st.wrong), "points", "tf", 10, `<p class="small">${st.right} right, ${st.wrong} wrong. Each wrong answer takes a point off.</p>`); renderOv(); });
+}
+function answerTF(v) { const st = S.ov && S.ov.tf; if (!st || st.done) return; const ok = (v === "1") === st.q.truth; if (ok) st.right++; else st.wrong++; st.last = ok ? "ok" : "no"; sfx(ok ? "ok" : "no"); st.next(); renderOv(); }
+function startGender() {
+  const lv = levelOf(S.mine), pool = [], used = new Set();
+  ITEMS.filter(i => i.kind === "v" && i.lv <= Math.max(lv, 2)).forEach(i => { const m = /^(el|la) ([a-záéíóúüñ]+)$/i.exec(i.es.split(" / ")[0]); if (m && !used.has(m[2])) { used.add(m[2]); pool.push({art: m[1].toLowerCase(), w: m[2], en: i.en}); } });
+  if (pool.length < 8) { toast("Not enough nouns yet."); return; }
+  const st = {pool: shuffle(pool), i: 0, right: 0, wrong: 0, done: null, last: null, miss: []};
+  openSimple(() => { const q = st.pool[st.i % st.pool.length]; return st.done ? `<div class="sheet"><button class="x" data-act="close">×</button>${st.done}<div class="row"><button class="btn gold" data-act="gender">Play again</button><button class="btn ghost" data-act="games">More games</button></div></div>` : `<div class="sheet"><button class="x" data-act="close">×</button><div class="row between"><h2>¿El o la?</h2><span class="pts"><span class="gclock">30s</span> · ${st.right} right</span></div><div class="tfq ${st.last || ""}"><b lang="es">___ ${esc(q.w)}</b><span>${esc(q.en)}</span></div><div class="row tfb"><button class="btn big" data-act="genans" data-v="el">el</button><button class="btn big" data-act="genans" data-v="la">la</button></div><p class="small">Keys: E for el, L for la. Watch out: el problema, la mano, el día.</p></div>`; }, {gen: st});
+  S.ov.game = st;
+  tickGame(st, 30000, () => { st.done = gameOver("¿El o la?", Math.max(0, st.right - st.wrong), "points", "gen", 10, st.miss.length ? `<p class="small">To review: ${st.miss.slice(0, 6).map(m => esc(m)).join(", ")}</p>` : ""); renderOv(); });
+}
+function answerGender(v) { const st = S.ov && S.ov.gen; if (!st || st.done) return; const q = st.pool[st.i % st.pool.length], ok = v === q.art; if (ok) st.right++; else { st.wrong++; st.miss.push(q.art + " " + q.w); } st.last = ok ? "ok" : "no"; sfx(ok ? "ok" : "no"); st.i++; renderOv(); }
+const EMOJI = [["🐶", "el perro", "dog"], ["🐱", "el gato", "cat"], ["🐟", "el pez", "fish"], ["🐦", "el pájaro", "bird"], ["🐴", "el caballo", "horse"], ["🐄", "la vaca", "cow"], ["🐷", "el cerdo", "pig"], ["🐭", "el ratón", "mouse"], ["🍎", "la manzana", "apple"], ["🍌", "el plátano", "banana"], ["🍇", "las uvas", "grapes"], ["🍓", "la fresa", "strawberry"], ["🍞", "el pan", "bread"], ["🧀", "el queso", "cheese"], ["🥚", "el huevo", "egg"], ["🍕", "la pizza", "pizza"], ["☕", "el café", "coffee"], ["🥛", "la leche", "milk"], ["💧", "el agua", "water"], ["🍷", "el vino", "wine"], ["🏠", "la casa", "house"], ["🚗", "el coche", "car"], ["✈️", "el avión", "plane"], ["🚲", "la bicicleta", "bicycle"], ["🚌", "el autobús", "bus"], ["🌞", "el sol", "sun"], ["🌙", "la luna", "moon"], ["⭐", "la estrella", "star"], ["🌧️", "la lluvia", "rain"], ["❄️", "la nieve", "snow"], ["🌳", "el árbol", "tree"], ["🌸", "la flor", "flower"], ["🌊", "la ola", "wave"], ["🔥", "el fuego", "fire"], ["📚", "los libros", "books"], ["✏️", "el lápiz", "pencil"], ["📱", "el móvil", "phone"], ["💻", "la computadora", "computer"], ["⚽", "el fútbol", "soccer"], ["🎸", "la guitarra", "guitar"], ["🎂", "el pastel", "cake"], ["🎁", "el regalo", "gift"], ["👟", "las zapatillas", "sneakers"], ["👓", "las gafas", "glasses"], ["🔑", "la llave", "key"], ["⏰", "el reloj", "clock"], ["❤️", "el corazón", "heart"], ["👀", "los ojos", "eyes"], ["👂", "la oreja", "ear"], ["✋", "la mano", "hand"], ["😴", "dormir", "to sleep"], ["😂", "reír", "to laugh"], ["😢", "llorar", "to cry"], ["🏊", "nadar", "to swim"], ["🍳", "cocinar", "to cook"], ["💃", "bailar", "to dance"]];
+function startEmoji() {
+  const qs = shuffle(EMOJI).slice(0, 10).map(e => ({e, opts: shuffle([e[1], ...shuffle(EMOJI.filter(x => x !== e)).slice(0, 3).map(x => x[1])])}));
+  const st = {qs, i: 0, right: 0, t0: Date.now(), done: null, last: null, pick: null};
+  openSimple(() => { if (st.done) return `<div class="sheet"><button class="x" data-act="close">×</button>${st.done}<div class="row"><button class="btn gold" data-act="emoji">Play again</button><button class="btn ghost" data-act="games">More games</button></div></div>`; const q = st.qs[st.i]; return `<div class="sheet"><button class="x" data-act="close">×</button><div class="row between"><h2>Emoji</h2><span class="pts">${st.i + 1} of 10 · ${st.right} right</span></div><div class="emo" aria-label="${esc(q.e[2])}">${q.e[0]}</div><div class="choices">${q.opts.map((o, k) => `<button class="choice ${st.pick != null ? (o === q.e[1] ? "right" : o === st.pick ? "wrong" : "") : ""}" data-act="emoans" data-v="${esc(o)}" ${st.pick != null ? "disabled" : ""} lang="es"><kbd>${k + 1}</kbd>${esc(o)}</button>`).join("")}</div>${st.pick != null ? `<button class="btn gold big" data-act="emonext">${st.i < 9 ? "Next" : "Finish"}</button>` : ""}</div>`; }, {emo: st});
+  S.ov.game = st;
+}
+function answerEmoji(v) { const st = S.ov && S.ov.emo; if (!st || st.done || st.pick != null) return; const q = st.qs[st.i]; st.pick = v; const ok = v === q.e[1]; if (ok) st.right++; sfx(ok ? "ok" : "no"); say(q.e[1]); renderOv(); }
+function nextEmoji() { const st = S.ov && S.ov.emo; if (!st || st.pick == null) return; st.pick = null; st.i++; if (st.i >= st.qs.length) { const secs = Math.round((Date.now() - st.t0) / 1000); st.done = gameOver("Emoji", st.right * 100 + Math.max(0, 300 - secs * 5), "points", "emo", 10, `<p class="small">${st.right} of 10 right in ${secs} seconds.</p>`); } renderOv(); }
+
+// ---- Lluvia de palabras (falling words: type the Spanish before it lands) ----
+function startRain() {
+  const ws = wordItems({min: 2, max: 12, need: 15}); if (ws.length < 6) { toast("Finish a lesson first, then come back to play."); return; }
+  const st = {ws, k: 0, drops: [], score: 0, lives: 3, done: null, speed: 0.9, last: 0, t0: Date.now()};
+  openSimple(() => st.done ? `<div class="sheet"><button class="x" data-act="close">×</button>${st.done}<div class="row"><button class="btn gold" data-act="rain">Play again</button><button class="btn ghost" data-act="games">More games</button></div></div>` : `<div class="sheet"><button class="x" data-act="close">×</button><div class="row between"><h2>Lluvia de palabras</h2><span class="pts"><span id="rscore">${st.score}</span> · <span id="rlives">${"♥".repeat(st.lives)}</span></span></div><p class="small">Type the Spanish for each falling word before it lands. Accents are optional.</p><div class="rain" id="rainbox"></div><form data-act="raintype" class="typed"><input id="rin" autocomplete="off" autocapitalize="off" spellcheck="false" lang="es" placeholder="Type in Spanish" autofocus></form></div>`, {rain: st});
+  S.ov.game = st;
+  const spawn = () => { const w = st.ws[st.k++ % st.ws.length]; st.drops.push({w, y: 0, x: 8 + Math.random() * 64, id: st.k}); };
+  spawn(); st.last = Date.now();
+  const iv = setInterval(() => {
+    if (!liveGame(st) || st.done) { clearInterval(iv); return; }
+    const now = Date.now(), el = (Date.now() - st.t0) / 1000;
+    st.speed = 0.9 + Math.min(1.6, el / 40);
+    if (now - st.last > Math.max(1300, 3200 - el * 25)) { spawn(); st.last = now; }
+    st.drops.forEach(d => d.y += st.speed);
+    const fell = st.drops.filter(d => d.y >= 100); if (fell.length) { st.lives -= fell.length; st.drops = st.drops.filter(d => d.y < 100); sfx("no"); }
+    if (st.lives <= 0) { clearInterval(iv); st.done = gameOver("Lluvia de palabras", st.score, "words", "rain", Math.min(30, 5 + st.score * 2), `<p class="small">Missed: ${fell.map(d => esc(d.w.en) + " = " + esc(d.w.w)).join(", ")}</p>`); renderOv(); return; }
+    drawRain(st);
+  }, 100);
+}
+function drawRain(st) {
+  const box = document.getElementById("rainbox"); if (!box) return;
+  box.innerHTML = st.drops.map(d => `<span class="drop" style="left:${d.x}%;top:${d.y * 0.88}%">${esc(d.w.en)}</span>`).join("");
+  const s = document.getElementById("rscore"); if (s) s.textContent = st.score;
+  const l = document.getElementById("rlives"); if (l) l.textContent = "♥".repeat(Math.max(0, st.lives));
+}
+function typeRain(val) {
+  const st = S.ov && S.ov.rain; if (!st || st.done) return;
+  const f = fold(val.trim()); const k = st.drops.findIndex(d => d.w.f === f || fold(d.w.item.es) === f);
+  if (k >= 0) { st.score++; say(st.drops[k].w.w); st.drops.splice(k, 1); sfx("ok"); }
+  const i = document.getElementById("rin"); if (i) { i.value = ""; i.focus(); }
+  drawRain(st);
+}
+
+// ---- Conjugation race and sentence scramble (session based) ----
+function startConjRace() {
+  const VB = window.PIQUE_VERBS; if (!VB) return;
+  const lv = levelOf(S.mine), ts = VB.tenses.filter(t => t.lv <= Math.max(lv, 1)), vs = VB.list.filter(v => v.lv <= Math.max(lv, 2));
+  const qs = Array.from({length: 60}, () => { const v = pick(vs), t = pick(ts), p = pick([0, 1, 2, 3, 5]), f = VB.conj(v, t.id)[p]; return {type: "conj", answers: [f], item: {id: "conj." + v.v + "." + t.id + "." + p, kind: "c", lv, es: f, en: v.en, verb: v.v, tense: t, person: VB.persons[p], u: {items: []}}}; });
+  openSession({kind: "crace", noSrs: true, title: "Conjugation race", queue: qs, deadline: Date.now() + 60000});
+}
+function startScramble() {
+  const lv = levelOf(S.mine);
+  const seen = Object.keys(S.srs).map(id => ITEM[id]).filter(i => i && i.kind === "s" && !i.u.side);
+  const pool = seen.length >= 8 ? seen : ITEMS.filter(i => i.kind === "s" && i.lv <= lv);
+  openSession({kind: "scramble", noSrs: true, title: "Sentence scramble", queue: shuffle(pool).slice(0, 8).map(i => makeQ(i, "build"))});
+}
+
+// ---- Games hub and records ----
+const GAMES = [
+  ["wordle", "Palabra del día", "One five-letter word a day, the same for both of you. Six tries.", "wdwins", "words solved"],
+  ["wsearch", "Sopa de letras", "Find the Spanish words hidden in the grid from their English clues.", "ws", "points"],
+  ["memory", "Memoria", "Flip cards to match Spanish words with their meanings.", "mem", "points"],
+  ["rain", "Lluvia de palabras", "Words fall; type the Spanish before they land.", "rain", "words"],
+  ["tfgame", "¿Verdadero o falso?", "45 seconds: does the word mean that or not?", "tf", "points"],
+  ["gender", "¿El o la?", "30 seconds to sort nouns by gender.", "gen", "points"],
+  ["emoji", "Emoji", "Name the emoji in Spanish.", "emo", "points"],
+  ["crace", "Conjugation race", "60 seconds of verb forms at your level.", "cr", "right"],
+  ["scramble", "Sentence scramble", "Put the words back in order.", "scr", "of 8"],
+  ["match", "Word match", "Pair 6 words with their meanings, against the clock.", "match", "points"],
+  ["hang", "Ahorcado", "Guess the word from its meaning, letter by letter.", "hang", "in a row"],
+  ["speed", "Speed round", "60 seconds, as many right as you can.", "speed", "right"],
+  ["idiomquiz", "Idioms quiz", "What does tomar el pelo really mean?", "", ""]
+];
+function openGames() {
+  const b = (S.mine && S.mine.best) || {}, t = dkey(), wdT = (S.mine.wd || {})[t];
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Games</h2><p class="small">Every game uses words at your level. Your best scores show on the Duel tab next to your partner's.</p><div class="pgrid">${GAMES.map(([a, n, p, k, u]) => `<button class="card tile" data-act="${a}"><b ${/[áéíóúñ¿]/.test(n) ? 'lang="es"' : ""}>${esc(n)}</b><p>${esc(p)}${a === "wordle" ? (wdT ? " Today: " + (wdT <= 6 ? wdT + "/6." : "missed.") : " Today's is waiting.") : k && b[k] ? " Best: " + b[k] + " " + u + "." : ""}</p></button>`).join("")}</div></div>`);
+}
+function gameRecords(me, r) {
+  if (!r) return "";
+  const a = me.best || {}, b = r.d.best || {}, t = dkey(), wa = (me.wd || {})[t], wb = (r.d.wd || {})[t];
+  const rows = GAMES.filter(g => g[3] && g[3] !== "speed" && ((a[g[3]] || 0) || (b[g[3]] || 0)));
+  const wdLine = `<p><b>Palabra del día:</b> you ${wa ? (wa <= 6 ? wa + "/6" : "missed") : "not yet"} · ${esc(nameOf(r.id, r.d))} ${wb ? (wb <= 6 ? wb + "/6" : "missed") : "not yet"}${wa && wb && wa !== wb ? ` · ${wa < wb ? "you win today" : esc(nameOf(r.id, r.d)) + " wins today"}` : ""}.</p>`;
+  return `<section class="card"><h3>Game records</h3>${wdLine}${rows.length ? `<div class="scroll"><table class="board"><thead><tr><th>Game</th><th>You</th><th>${esc(nameOf(r.id, r.d))}</th></tr></thead><tbody>${rows.map(g => { const x = a[g[3]] || 0, y = b[g[3]] || 0; return `<tr><td>${esc(g[1])}</td><td class="${x > y ? "win" : ""}">${x}</td><td class="${y > x ? "win" : ""}">${y}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="small">Play any game to set the first record.</p>`}<button class="btn" data-act="games">Play a game</button></section>`;
+}
+BADGES.push(
+  ["wd3", "Adivino", "Solve the Palabra del día in 3 tries or fewer", d => Object.values(d.wd || {}).some(n => n && n <= 3)],
+  ["games8", "Jugón", "Set a score in 8 different games", d => ["wdwins", "ws", "mem", "rain", "tf", "gen", "emo", "cr", "scr", "match", "hang", "speed"].filter(k => ((d.best || {})[k] || 0) > 0).length >= 8]
+);
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (a === "wordle") return openWordle();
+  if (a === "wdkey") return wdType(v);
+  if (a === "wdenter") return wdType("enter");
+  if (a === "wdback") return wdType("back");
+  if (a === "wsearch") return startWordSearch();
+  if (a === "wscell") return tapWordSearch(v);
+  if (a === "memory") return startMemory();
+  if (a === "memflip") return flipMemory(+v);
+  if (a === "tfgame") return startTF();
+  if (a === "tfans") return answerTF(v);
+  if (a === "gender") return startGender();
+  if (a === "genans") return answerGender(v);
+  if (a === "emoji") return startEmoji();
+  if (a === "emoans") return answerEmoji(v);
+  if (a === "emonext") return nextEmoji();
+  if (a === "rain") return startRain();
+  if (a === "crace") return startConjRace();
+  if (a === "scramble") return startScramble();
+});
+document.addEventListener("submit", e => { const f = e.target; if (f.dataset.act === "raintype") { e.preventDefault(); typeRain((document.getElementById("rin") || {}).value || ""); } });
+document.addEventListener("keydown", e => {
+  const o = S.ov; if (!o || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  if (o.wordle && !o.wordle.over) { if (e.key === "Enter") { e.preventDefault(); wdType("enter"); } else if (e.key === "Backspace") { e.preventDefault(); wdType("back"); } else if (/^[a-zñ]$/i.test(e.key)) { e.preventDefault(); wdType(e.key.toLowerCase()); } return; }
+  if (o.tf && !o.tf.done) { if (/^(v|arrowleft)$/i.test(e.key)) answerTF("1"); else if (/^(f|arrowright)$/i.test(e.key)) answerTF("0"); return; }
+  if (o.gen && !o.gen.done) { if (/^e$/i.test(e.key)) answerGender("el"); else if (/^l$/i.test(e.key)) answerGender("la"); return; }
+  if (o.emo && !o.emo.done) { if (o.emo.pick == null && /^[1-4]$/.test(e.key)) { const btn = document.querySelectorAll("#ov .choice")[+e.key - 1]; if (btn) btn.click(); } else if (o.emo.pick != null && e.key === "Enter") nextEmoji(); }
+});
 
 // ---------- Hot reload ----------
 try { window.claude?.hot?.snapshot(() => ({tab: S.tab})); } catch (e) {}
