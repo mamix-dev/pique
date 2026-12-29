@@ -1,0 +1,94 @@
+# Side units
+
+Side units are optional topic courses outside the main path: Spanish for the things you care about. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. They are tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
+
+## How they work
+- **Open them:** Learn tab > Side units card, or Practice > Side units.
+- **Find a topic:** search in English or Spanish (soccer, filosofía, coding), or tap a category.
+- **Finish a topic:** complete its two lessons. The reading gives 10 XP plus 10 per right answer, and your best score is saved.
+- **Review:** words from side units join your spaced review and mistakes notebook, just like course words.
+- **Your main path never changes:** side units have their own ids and their own saved progress, so units, test-outs, the duel and the level exams are untouched.
+- **Fast loading:** each category loads only when you open it, and loads automatically if you have side-unit words due for review.
+- **Badges:** Curioso (finish one), Explorador de temas (finish 10), Polímata (finish one in every category).
+
+## Topics
+
+### Humanities (Humanidades)
+- Filosofía (Philosophy and philosophers) · B2
+- Historia de España (History of Spain) · B1
+- Historia de América Latina (Latin American history) · B1
+- Mitología (Myths and legends) · B1
+- Idiomas y lingüística (Languages and linguistics) · B2
+- Arqueología (Archaeology) · B2
+
+### Science (Ciencias)
+- El método científico (The scientific method) · B1
+- El espacio (Space and astronomy) · A2
+- Biología (Biology) · B1
+- Química (Chemistry) · B1
+- Física (Physics) · B2
+- Medicina y salud (Medicine and the body) · B1
+
+### Technology (Tecnología)
+- Computadoras (Computers) · A2
+- Programación (Coding) · B2
+- Internet y redes sociales (Internet and social media) · A2
+- Inteligencia artificial (Artificial intelligence) · B2
+- Videojuegos (Video games) · A2
+- Móviles y apps (Phones and apps) · A1
+
+### Arts (Artes)
+- Pintura (Painting and painters) · B1
+- Música (Music) · A2
+- Cine y series (Film and TV) · B1
+- Literatura (Literature) · B2
+- Teatro y danza (Theater and dance) · B1
+- Fotografía (Photography) · A2
+
+### Sports (Deportes)
+- Fútbol (Soccer) · A2
+- Baloncesto y béisbol (Basketball and baseball) · A2
+- Tenis y deportes de raqueta (Tennis and racket sports) · A2
+- Correr y ciclismo (Running and cycling) · A2
+- Gimnasio y fitness (Gym and fitness) · A2
+- Deportes acuáticos (Water sports) · B1
+
+### Daily life (Vida diaria)
+- En la cocina (Cooking) · A2
+- La casa y las tareas (Home and chores) · A1
+- Compras y dinero (Shopping and money) · A1
+- Amor y relaciones (Love and relationships) · A2
+- Mascotas (Pets) · A1
+- Salud y bienestar (Health and wellbeing) · A2
+
+### Work (Trabajo)
+- Negocios (Business) · B2
+- Entrevista de trabajo (Job interviews) · B1
+- Marketing (Marketing) · B2
+- Finanzas personales (Personal finance) · B1
+- Profesiones sanitarias (Healthcare jobs) · B2
+- Educación y enseñanza (Education and teaching) · B1
+
+### Nature (Naturaleza)
+- Animales (Animals) · A1
+- Plantas y jardín (Plants and gardening) · A2
+- El tiempo y el clima (Weather and climate) · A1
+- Medio ambiente (The environment) · B2
+- Mares y océanos (Seas and oceans) · B1
+- Montañas y senderismo (Mountains and hiking) · A2
+
+### Travel and places (Viajes y lugares)
+- Aeropuerto y vuelos (Airports and flights) · A2
+- La ciudad (Getting around a city) · A1
+- En la playa (At the beach) · A1
+- Acampar (Camping) · A2
+- Transporte (Transportation) · A1
+- Comida del mundo hispano (Food around the Spanish-speaking world) · A2
+
+### Fun and pop culture (Ocio y cultura pop)
+- Conciertos y festivales (Concerts and festivals) · A2
+- Moda y ropa (Fashion and clothes) · A1
+- Juegos de mesa (Board and card games) · A2
+- Fiestas y celebraciones (Holidays and celebrations) · A2
+- Cómics y animación (Comics and animation) · A2
+- Tele y streaming (TV and streaming) · A2

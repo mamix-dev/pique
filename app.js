@@ -98,6 +98,7 @@ function mergePlayer(base, extra) {
   m.bestStreak = Math.max(m.bestStreak || 0, x.bestStreak || 0);
   m.freezes = Math.max(m.freezes || 0, x.freezes || 0);
   m.wkN = Math.max(m.wkN || 0, x.wkN || 0);
+  if (x.sx) { m.sx = m.sx || {}; Object.entries(x.sx).forEach(([k, p]) => { if (!p) return; const c = m.sx[k] = Object.assign({}, m.sx[k] || {}); c.l = Math.max(c.l || 0, p.l || 0); if (p.r != null || c.r != null) c.r = Math.max(c.r || 0, p.r || 0); }); }
   if ((x.wk || "") > (m.wk || "")) m.wk = x.wk;
   if (x.cert) { m.cert = m.cert || {}; Object.entries(x.cert).forEach(([k, c]) => { if (c && (!m.cert[k] || (c.s || 0) > (m.cert[k].s || 0))) m.cert[k] = Object.assign({}, c, m.cert[k] && m.cert[k].d < c.d ? {d: m.cert[k].d} : {}); }); }
   if (x.best) { m.best = m.best || {}; Object.entries(x.best).forEach(([k, v]) => { m.best[k] = Math.max(m.best[k] || 0, v || 0); }); }
@@ -358,7 +359,7 @@ function grade(result) {
     o.xp += g; result.gain = g;
   } else {
     o.combo = 0;
-    if (["lesson", "review", "drill", "mist", "workout", "trainer"].includes(o.kind) && q.type !== "conj") {
+    if (["lesson", "review", "drill", "mist", "workout", "trainer", "side"].includes(o.kind) && q.type !== "conj") {
       const alt = q.item.kind === "v" ? (q.type === "mcR" ? "mcP" : "mcR") : "cloze";
       o.queue.push(makeQ(q.item, q.type === "speak" ? "speak" : alt));
     }
@@ -425,6 +426,7 @@ function finish() {
     pass = o.right >= o.need; const lv = o.level.lv;
     if (pass) { xp += 150; saveMe(d => { d.cert = d.cert || {}; const c = d.cert[lv]; if (!c || o.right > c.s) d.cert[lv] = {d: c ? c.d : dkey(), s: o.right}; d.done = d.done || {}; UNITS.filter(x => x.lv <= lv).forEach(x => { if (!d.done[x.id]) d.done[x.id] = "t"; }); }); msg = "Passed with " + o.right + " of 20. Your certificate is ready."; }
     else msg = "You got " + o.right + " of 20. You need 16. Work through the units and try again.";
+  } else if (o.kind === "side") { xp += 20; const id = o.sideId; let n = 0; saveMe(d => { d.sx = d.sx || {}; const p = d.sx[id] = d.sx[id] || {}; p.l = (p.l || 0) + 1; n = p.l; }); msg = n === 2 ? "Side unit finished. Its words now come back in your reviews." : n > 2 ? "Practice done. These words stay in your reviews." : "Lesson 1 of 2 done. One more finishes this side unit.";
   } else if (o.kind === "mist") { xp += 10; const left = mistakeItems().length; msg = left ? left + " mistakes left in your notebook. Each clears after two right answers in a row." : "Notebook cleared. ¡Perfecto!";
   } else if (o.kind === "review" || o.kind === "drill") { xp += 10; msg = "Nice work. Reviewed words come back right before you'd forget them."; }
   o.final = {xp, acc, msg, pass};
@@ -452,6 +454,7 @@ function renderMain() {
   m.className = "v-" + S.tab;
   if (!S.loaded) { m.innerHTML = `<div class="empty">${S.timedOut ? "" : `<div class="spin"></div>`}<p>${S.timedOut ? "Your saved progress can't be reached yet. It will load when the connection comes back." : "Loading your progress..."}</p></div>`; return; }
   if (!S.mine) { if (!S.ov) openWelcome(); m.innerHTML = ""; return; }
+  try { ensureSideForSrs(); } catch (e) {}
   if (!S.ov) setTimeout(checkNewBadges, 400);
   m.innerHTML = S.tab === "learn" ? viewLearn() : S.tab === "duel" ? viewDuel() : S.tab === "practice" ? viewPracticeHub() : S.tab === "media" ? viewMedia() : viewMe();
 }
@@ -469,6 +472,7 @@ function viewLearn() {
   h += rivalStrip();
   h += weekStrip(d);
   h += workoutCard();
+  h += sideCard();
   { const M = (window.PIQUE_MEDIA || {})[cu.lv] || []; if (M.length) { const p = M[dnum() % M.length]; h += `<button class="card pick" data-act="media"><p class="eyebrow">Today's pick for ${esc(LEVELS[cu.lv - 1].cefr)} · ${esc(KIND[p.k] || "")}</p><b>${esc(p.t)}</b><p>${esc(p.why)}</p></button>`; } }
   if (!d.placed && doneCount(d) === 0) h += `<div class="card note"><b>Know some Spanish already?</b><p>Take the placement test and skip everything you know. It takes about 5 minutes.</p><button class="btn" data-act="placement">Take placement test</button></div>`;
   LEVELS.forEach(L => {
@@ -869,6 +873,7 @@ function viewPracticeHub() {
   h += t("mistakes", "Mistakes notebook", mis ? mis + " words you've missed. Get each right twice in a row to clear it." : "Every word you miss lands here so you can fix it.", mis ? ` <span class="pill">${mis}</span>` : "");
   h += t("cards", "Flashcards", "Flip cards for due words, favorites, mistakes, any unit or your own words.");
   h += t("workout", "Daily workout", workoutDone() ? "Done today. Go again for extra practice." : "A 5-minute mix of due words, past mistakes, grammar and verbs. +30 bonus once a day.");
+  h += t("side", "Side units", sideTopicCount() + " optional topics: philosophy, history, tech, sports, food, film, nature and more.");
   h += t("trainers", "Focus trainers", "Subjunctive, por or para, ser or estar, preterite or imperfect, false friends. Every answer explained.");
   h += t("exams", "Level exams", "20 questions per level. Pass and get a certificate you can print." + (d.cert ? " Passed: " + Object.keys(d.cert).length + " of " + LEVELS.length + "." : ""));
   h += t("games", "Games", "Word match, Ahorcado (hangman), speed round and an idioms quiz.");
@@ -1391,10 +1396,11 @@ function cleanBackup(obj) {
   const player = {xp: num(p.xp), days: keepNums(p.days), les: keepNums(p.les), best: keepNums(p.best), bestStreak: num(p.bestStreak), freezes: Math.min(3, num(p.freezes)), placed: !!p.placed, last: typeof p.last === "string" ? p.last.slice(0, 10) : undefined, streak: num(p.streak), wkN: num(p.wkN)};
   player.done = Object.fromEntries(Object.entries(p.done || {}).filter(([k, v]) => UNITS.some(u => u.id === k) && v).map(([k, v]) => [k, String(v).slice(0, 2)]));
   if (p.stats) player.stats = {ans: num(p.stats.ans), right: num(p.stats.right)};
+  if (p.sx && typeof p.sx === "object") player.sx = Object.fromEntries(Object.entries(p.sx).filter(([k, x]) => /^x\.[a-z]+\.[a-z0-9]+$/.test(k) && x && typeof x === "object").slice(0, 500).map(([k, x]) => [k, {l: num(x.l), r: Math.min(3, num(x.r))}]));
   if (p.cert && typeof p.cert === "object") player.cert = Object.fromEntries(Object.entries(p.cert).filter(([k, c]) => +k >= 1 && +k <= LEVELS.length && c && typeof c.d === "string").map(([k, c]) => [k, {d: c.d.slice(0, 10), s: Math.min(20, num(c.s))}]));
   if (p.duel && typeof p.duel === "object") player.duel = Object.fromEntries(Object.entries(p.duel).filter(([k, x]) => /^\d{4}-\d\d-\d\d$/.test(k) && x && typeof x === "object").map(([k, x]) => [k, {s: num(x.s), c: num(x.c), t: num(x.t)}]));
   const srs = {};
-  Object.entries(obj.srs || {}).forEach(([id, v]) => { if (ITEM[id] && Array.isArray(v) && v.length === 2) srs[id] = [Math.min(6, num(v[0])), num(v[1])]; });
+  Object.entries(obj.srs || {}).forEach(([id, v]) => { if ((ITEM[id] || /^x\.[a-z]+\.[a-z0-9]+\.[vs]\d{1,2}$/.test(id)) && Array.isArray(v) && v.length === 2) srs[id] = [Math.min(6, num(v[0])), num(v[1])]; });
   const x = obj.srs && obj.srs._x;
   if (x && typeof x === "object") {
     const cx = {};
@@ -1476,6 +1482,120 @@ function openGames() {
   const b = (S.mine && S.mine.best) || {};
   openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Games</h2><button class="card tile" data-act="match"><b>Word match</b><p>Pair 6 words with their meanings, against the clock.${b.match ? " Best: " + b.match + " points." : ""}</p></button><button class="card tile" data-act="hang"><b>Ahorcado (hangman)</b><p>Guess the Spanish word from its meaning, letter by letter.${b.hang ? " Best streak: " + b.hang + "." : ""}</p></button><button class="card tile" data-act="speed"><b>Speed round</b><p>60 seconds, as many right as you can.${b.speed ? " Best: " + b.speed + "." : ""}</p></button><button class="card tile" data-act="idiomquiz"><b>Idioms quiz</b><p>What does “tomar el pelo” really mean?</p></button></div>`);
 }
+
+// ---------- Round 4: side units (topic courses, loaded on demand) ----------
+const SIDEU = {}, SIDE_PENDING = {};
+function sideCats() { return window.PIQUE_SIDE_CATS || []; }
+function sideTopicCount() { return sideCats().reduce((a, c) => a + c.topics.length, 0); }
+function registerSide(cat) {
+  const list = (window.PIQUE_SIDE || {})[cat]; if (!list) return false;
+  list.forEach(t => {
+    const id = "x." + cat + "." + t.id; if (SIDEU[id]) return;
+    const u = {id, t: t.t, e: t.e, n: t.n, lv: t.lv, cat, side: true, topic: t, items: []};
+    t.v.split("|").forEach((p, i) => { const [es, en] = p.split("="); const it = {id: id + ".v" + i, u, lv: t.lv, kind: "v", es: es.trim(), en: en.trim()}; u.items.push(it); ITEM[it.id] = it; (ENMAP[it.en] = ENMAP[it.en] || []).push(it.es); });
+    t.s.forEach((p, i) => { const it = {id: id + ".s" + i, u, lv: t.lv, kind: "s", tpl: p[0], ans: p[1], opts: p[2], en: p[3], es: p[0].replace("___", p[1])}; u.items.push(it); ITEM[it.id] = it; });
+    SIDEU[id] = u;
+  });
+  try { gloss("a"); u0Gloss(list, cat); } catch (e) {}
+  return true;
+}
+function u0Gloss(list, cat) { if (!GLOSS) return; list.forEach(t => t.v.split("|").forEach(p => { const [es, en] = p.split("="); const w = strip(es.replace(/^(el|la|los|las|un|una|unos|unas)\s+/i, "")); if (w && !w.includes(" ") && !GLOSS[w]) GLOSS[w] = en.trim(); })); }
+function loadSideCat(cat) {
+  if (registerSide(cat)) return Promise.resolve(true);
+  if (!sideCats().some(c => c.id === cat)) return Promise.resolve(false);
+  if (SIDE_PENDING[cat]) return SIDE_PENDING[cat];
+  return SIDE_PENDING[cat] = new Promise(res => {
+    const s = document.createElement("script"); s.src = "sides/" + cat + ".js";
+    s.onload = () => res(registerSide(cat)); s.onerror = () => { delete SIDE_PENDING[cat]; res(false); };
+    document.head.appendChild(s);
+  });
+}
+let sideSrsChecked = "";
+function ensureSideForSrs() {
+  const need = new Set(); Object.keys(S.srs || {}).forEach(k => { const m = /^x\.([a-z]+)\./.exec(k); if (m) need.add(m[1]); });
+  Object.keys((S.mine && S.mine.sx) || {}).forEach(k => { const m = /^x\.([a-z]+)\./.exec(k); if (m) need.add(m[1]); });
+  const todo = [...need].filter(c => !(window.PIQUE_SIDE || {})[c] || !Object.keys(SIDEU).some(id => id.startsWith("x." + c + ".")));
+  const sig = todo.join(","); if (!todo.length || sig === sideSrsChecked) return;
+  sideSrsChecked = sig;
+  Promise.all(todo.map(loadSideCat)).then(r => { if (r.some(Boolean) && !S.ov) renderMain(); });
+}
+function sideProg(id) { return ((S.mine && S.mine.sx) || {})[id] || {}; }
+function sideDone(id) { return (sideProg(id).l || 0) >= 2; }
+function sideDoneCount(d) { return Object.values((d && d.sx) || {}).filter(p => p && (p.l || 0) >= 2).length; }
+function sideCard() {
+  const n = sideTopicCount(); if (!n) return "";
+  const done = sideDoneCount(S.mine);
+  return `<button class="card strip sidecard" data-act="side"><div><p class="eyebrow">Side units · ${n} topics</p><b>Learn Spanish through what you love</b><p>${done ? done + " finished. " : ""}Philosophy, history, tech, soccer, cooking, film, nature and more. Optional, outside the main path.</p></div></button>`;
+}
+function topicTile(c, tp) {
+  const [tid, t, e, lv] = tp, id = "x." + c.id + "." + tid, p = sideProg(id), my = levelOf(S.mine);
+  const status = (p.l || 0) >= 2 ? "✓ Finished" : p.l ? "1 of 2 lessons" : lv > my ? "Above your level, try it anyway" : "Not started";
+  return `<button class="card tile topic ${(p.l || 0) >= 2 ? "done" : ""}" data-act="sidetopic" data-v="${esc(id)}"><span class="lvtag" style="--lc:var(--l${lv})">${esc(LEVELS[lv - 1].cefr)}</span><b lang="es">${esc(t)}</b><p>${esc(e)} · ${esc(status)}</p></button>`;
+}
+function sideListHtml(st) {
+  const q = strip(st.q || "");
+  let h = "", count = 0;
+  sideCats().forEach(c => {
+    if (st.c && st.c !== c.id && !q) return;
+    const ts = c.topics.filter(tp => !q || strip(tp[1] + " " + tp[2] + " " + c.t + " " + c.e).includes(q));
+    if (!ts.length) return;
+    count += ts.length;
+    h += `<h3 class="scat">${esc(c.e)} <small lang="es">${esc(c.t)}</small></h3><div class="pgrid">${ts.map(tp => topicTile(c, tp)).join("")}</div>`;
+  });
+  return h || `<p class="small">No topics match “${esc(st.q)}”. Try another word, in English or Spanish.</p>`;
+}
+function openSide(cat) {
+  const st = {q: "", c: cat || ""};
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Side units</h2><p class="small">${sideTopicCount()} optional topics, each with words, phrases, two lessons and a reading. Tagged by level. They never change your main path, and their words join your spaced review.</p><input id="sq" type="search" placeholder="Search topics: soccer, filosofía, coding..." autocomplete="off" value="${esc(st.q)}"><div class="chips">${[["", "All"]].concat(sideCats().map(c => [c.id, c.e])).map(([k, n]) => `<button class="chip ${st.c === k ? "on" : ""}" data-act="sidecat" data-v="${k}">${esc(n)}</button>`).join("")}</div><div id="sidelist">${sideListHtml(st)}</div></div>`, {sidelist: st});
+}
+function openSideTopic(id) {
+  const m = /^x\.([a-z]+)\.([a-z0-9]+)$/.exec(id || ""); if (!m) return;
+  const u0 = SIDEU[id];
+  if (!u0) { openSimple(() => `<div class="sheet"><button class="x" data-act="side">‹</button><div class="empty"><div class="spin"></div><p>Loading topic...</p></div></div>`); loadSideCat(m[1]).then(ok => { if (ok && SIDEU[id]) openSideTopic(id); else openSimple(() => `<div class="sheet"><button class="x" data-act="side">‹</button><h2>Couldn't load this topic</h2><p>Check your connection and try again.</p><button class="btn gold big" data-act="sidetopic" data-v="${esc(id)}">Try again</button></div>`); }); return; }
+  const u = u0, p = sideProg(id), vs = u.items.filter(i => i.kind === "v"), ss = u.items.filter(i => i.kind === "s");
+  const cat = sideCats().find(c => c.id === u.cat);
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="side" data-v="${esc(u.cat)}">‹</button><p class="eyebrow">Side unit · ${esc(cat ? cat.e : "")} · ${esc(LEVELS[u.lv - 1].cefr)}</p><h2 lang="es">${esc(u.t)}</h2><p class="sub">${esc(u.e)}</p>${u.lv > levelOf(S.mine) ? `<p class="small">This one is above your current level (${esc(LEVELS[levelOf(S.mine) - 1].cefr)}). Give it a go; tap any word in the reading for its meaning.</p>` : ""}<div class="tip"><b>Tip</b><p>${esc(u.n)}</p></div><div class="row"><button class="btn gold" data-act="sidelesson" data-v="${esc(id)}">${(p.l || 0) >= 2 ? "Practice again" : "Lesson " + ((p.l || 0) + 1) + " of 2"}</button><button class="btn ghost" data-act="sideread" data-v="${esc(id)}">Reading${p.r != null ? " · best " + p.r + "/3" : ""}</button><button class="btn ghost" data-act="sidecards" data-v="${esc(id)}">Flashcards</button></div><h3>Words</h3><ul class="wbl">${vs.map(i => `<li class="wb"><button class="spk" data-act="say" data-v="${esc(i.es)}" aria-label="Play">▶</button><div><b lang="es">${esc(i.es)}</b><small>${esc(i.en)}</small></div>${dots(i.id)}</li>`).join("")}</ul><h3>Phrases</h3><ul class="ex">${ss.map(i => `<li><button class="spk" data-act="say" data-v="${esc(i.es)}">▶</button><span><b lang="es">${esc(i.es)}</b><small>${esc(i.en)}</small></span></li>`).join("")}</ul></div>`);
+}
+function startSideLesson(id) {
+  const u = SIDEU[id]; if (!u) return openSideTopic(id);
+  const lessonNo = (sideProg(id).l || 0) + 1;
+  const fresh = i => !S.srs[i.id];
+  const pickN = (arr, n) => { const a = shuffle(arr.filter(fresh)), b = shuffle(arr.filter(i => !fresh(i))); return [...a, ...b].slice(0, n); };
+  const vs = pickN(u.items.filter(i => i.kind === "v"), 6), ss = pickN(u.items.filter(i => i.kind === "s"), 3);
+  const qs = ensureSkills(shuffle([...vs, ...ss]).map(i => makeQ(i, pickType(i, {mode: "lesson"}))));
+  openSession({kind: "side", sideId: id, lessonNo, title: u.t, queue: qs, intro: lessonNo === 1, unit: u});
+}
+function openSideRead(id) {
+  const u = SIDEU[id]; if (!u) return openSideTopic(id);
+  const t = u.topic, st = {ans: {}, done: false};
+  const draw = () => `<div class="sheet tall"><button class="x" data-act="sidetopic" data-v="${esc(id)}">‹</button><p class="eyebrow">Reading · ${esc(LEVELS[u.lv - 1].cefr)}</p><h2 lang="es">${esc(u.t)}</h2><div class="passage"><button class="btn ghost" data-act="say" data-v="${esc(t.r)}">▶ Listen</button><button class="btn ghost" data-act="sayslow" data-v="${esc(t.r)}">Slow</button><p lang="es" class="tap">${tapText(t.r)}</p><div id="gloss" class="gloss" hidden></div><p class="small">Tap any word to see what it means.</p></div>${t.q.map((q, k) => { const opts = st["o" + k] || (st["o" + k] = shuffle([q[1], ...q[2]])); return `<div class="rq"><b>${k + 1}. ${esc(q[0])}</b>${opts.map(o => { const a = st.ans[k]; const cls = a === undefined ? "" : o === q[1] ? "right" : o === a ? "wrong" : ""; return `<button class="choice ${cls}" data-act="sideans" data-k="${k}" data-v="${esc(o)}" ${a !== undefined ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`; }).join("")}${Object.keys(st.ans).length === t.q.length && !st.done ? `<button class="btn gold big" data-act="sidereaddone">Collect XP</button>` : st.done ? `<p class="tip"><b>+${st.xp} XP</b></p><button class="btn ghost big" data-act="sidetopic" data-v="${esc(id)}">Back to topic</button>` : ""}</div>`;
+  openSimple(draw, {sideread: st, sideId: id});
+}
+BADGES.push(
+  ["side1", "Curioso", "Finish a side unit", d => sideDoneCount(d) >= 1],
+  ["side10", "Explorador de temas", "Finish 10 side units", d => sideDoneCount(d) >= 10],
+  ["sideall", "Polímata", "Finish a side unit in every category", d => { const cats = new Set(Object.entries(d.sx || {}).filter(([, p]) => p && (p.l || 0) >= 2).map(([k]) => k.split(".")[1])); return sideCats().length > 0 && sideCats().every(c => cats.has(c.id)); }]
+);
+document.addEventListener("input", e => {
+  if (e.target && e.target.id === "sq" && S.ov && S.ov.sidelist) { S.ov.sidelist.q = e.target.value; const L = document.getElementById("sidelist"); if (L) L.innerHTML = sideListHtml(S.ov.sidelist); }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v, o = S.ov;
+  if (a === "side") return openSide(v || "");
+  if (a === "sidecat") { if (o && o.sidelist) { o.sidelist.c = v; o.sidelist.q = ""; const q = document.getElementById("sq"); if (q) q.value = ""; document.querySelectorAll("[data-act=sidecat]").forEach(x => x.classList.toggle("on", x.dataset.v === v)); const L = document.getElementById("sidelist"); if (L) L.innerHTML = sideListHtml(o.sidelist); } return; }
+  if (a === "sidetopic") return openSideTopic(v);
+  if (a === "sidelesson") return startSideLesson(v);
+  if (a === "sideread") return openSideRead(v);
+  if (a === "sidecards") { const u = SIDEU[v]; if (u) openCards(u.items.filter(i => i.kind === "v")); return; }
+  if (a === "sideans" && o && o.sideread) { o.sideread.ans[b.dataset.k] = v; return renderOv(); }
+  if (a === "sidereaddone" && o && o.sideread && !o.sideread.done) {
+    const u = SIDEU[o.sideId], st = o.sideread, right = u.topic.q.filter((q, k) => st.ans[k] === q[1]).length;
+    st.done = true; st.xp = 10 + right * 10; award(st.xp); sfx(right === 3 ? "win" : "ok");
+    const id = o.sideId; saveMe(d => { d.sx = d.sx || {}; const p = d.sx[id] = d.sx[id] || {}; p.r = Math.max(p.r || 0, right); });
+    return renderOv();
+  }
+});
 
 // ---------- Hot reload ----------
 try { window.claude?.hot?.snapshot(() => ({tab: S.tab})); } catch (e) {}

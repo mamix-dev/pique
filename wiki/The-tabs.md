@@ -8,6 +8,7 @@ Your course map.
 - **Rival strip**: today's XP for you and your rival, and who's ahead. Tap it to open the Duel tab.
 - **This week**: a Monday to Sunday strip showing your XP each day and the days you hit your goal.
 - **Daily workout**: a five-minute mixed session with +30 bonus XP once a day. Shows a check once today's is done.
+- **Side units**: optional topic courses outside the main path. See [Side units](Side-units.md).
 - **Today's pick**: one outside podcast, show, book or song for your level. Tap it for the full Media list.
 - **Levels 1 to 5**: each unit is a circle. Gold with a check = cleared, colored = open, grey = locked. Tap a unit to see its grammar tip and examples, then start a lesson or test out.
 - **Test out** beside each level jumps you past the whole level. See [Placement and test-outs](Placement-and-test-outs.md).
@@ -16,7 +17,7 @@ Your course map.
 The daily head-to-head. Today's duel, both scores once you've both played, a countdown to tomorrow's duel, your rival's trash talk, the scoreboard (today, week, streak, units cleared), a 14-day XP chart, your duel record, the weekly race and team goal, head-to-head history, speed round records, and a Nudge button when your rival hasn't practiced today. See [Duel, XP, streaks and the crown](Duel-and-scoring.md).
 
 ## Practice
-Two sections. **Practice**: spaced review, mistakes notebook, flashcards, daily workout, focus trainers, level exams, games, speed round, verb drill, speaking, ear training, sentence dictation, listening and spelling, stories and dialogues, and the writing journal. **Reference**: word bank, verb tables, grammar guide, pronunciation guide, idioms and sayings, phrasebook, culture and countries, and Media. See [Review and practice](Review-and-practice.md) and [Learning tools](Tools.md).
+Two sections. **Practice**: spaced review, mistakes notebook, flashcards, daily workout, side units, focus trainers, level exams, games, speed round, verb drill, speaking, ear training, sentence dictation, listening and spelling, stories and dialogues, and the writing journal. **Reference**: word bank, verb tables, grammar guide, pronunciation guide, idioms and sayings, phrasebook, culture and countries, and Media. See [Review and practice](Review-and-practice.md) and [Learning tools](Tools.md).
 
 ## Media
 Outside podcasts, YouTube channels, shows, books, music and news picked for each level. It opens on your current level; tap A1 to C1 to browse the others. Links go to each source's own site. Shows on Netflix and other services depend on your country.
