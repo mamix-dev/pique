@@ -19,7 +19,7 @@ Flip cards with audio. Pick a deck: due for review, favorites, mistakes, your cu
 Search all the course's words and sentences in Spanish or English (accents optional). Each word shows its unit and a 6-dot strength meter from your reviews. Tap ★ to favorite. Filters: All, Favorites, Mistakes, My words. Under **My words** you can add your own Spanish and English pairs (up to 300); they show up in search and as a flashcard deck.
 
 ## Grammar guide
-Every grammar tip from the 48 units, grouped by level, with example sentences and audio. Search it, for example "subjunctive", "por" or "gustar".
+Every grammar tip from all 50 units, grouped by level, with example sentences and audio. Search it, for example "subjunctive", "por" or "gustar".
 
 ## Pronunciation guide
 How each Spanish sound works (vowels, silent h, j, ñ, r and rr, b and v, c and z...), the two stress rules and written accents, each with words to tap and hear.

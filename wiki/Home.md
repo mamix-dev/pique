@@ -11,6 +11,7 @@ Pique is a two-player Spanish course that takes you from zero to college level (
 - [Review and practice](Review-and-practice.md): spaced review, speaking, listening, reading, writing
 - [Learning tools](Tools.md): mistakes notebook, flashcards, speed round, verb tables and drill, word bank, grammar and pronunciation guides, tap to translate, stats, badges, reminders, nudges
 - [Stories, phrasebook, culture and more](More-tools.md): stories and dialogues, ear training, dictation, writing journal, phrasebook, culture, weekly challenge, streak freezes, ranks, display options
+- [Workouts, trainers, exams and games](Workouts-exams-and-games.md): daily workout, focus trainers, idioms, level exams and certificates, word match, hangman, backup and restore, keyboard shortcuts
 - [Themes and sounds](Themes-and-sounds.md)
 - [Installing on a phone or computer](Installing.md)
 

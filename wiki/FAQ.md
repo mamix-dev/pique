@@ -24,6 +24,12 @@ It's one try per day by design. A new duel starts at midnight.
 **Will updates or reinstalling lose my progress?**
 No. Progress lives in your account, not on the device. If you used Pique on a device before signing in, that progress is merged into your account the first time you sign in there, keeping the further-along copy of each unit.
 
+**Can I keep my own copy of my progress?**
+Yes. Me > Backup and restore > Download my backup. Restoring a backup later only adds progress, it never undoes anything. See [Workouts, trainers, exams and games](Workouts-exams-and-games.md#backup-and-restore-me).
+
+**Is the certificate official?**
+No. It's a Pique course certificate showing you passed Pique's level exam. For an official qualification, look at the DELE or SIELE exams.
+
 **I signed in on the iPhone home-screen app and it asked again.**
 The installed app keeps its own sign-in, separate from Safari. Sign in once there.
 

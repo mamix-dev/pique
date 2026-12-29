@@ -97,6 +97,9 @@ function mergePlayer(base, extra) {
   if (!m.theme && x.theme) m.theme = x.theme;
   m.bestStreak = Math.max(m.bestStreak || 0, x.bestStreak || 0);
   m.freezes = Math.max(m.freezes || 0, x.freezes || 0);
+  m.wkN = Math.max(m.wkN || 0, x.wkN || 0);
+  if ((x.wk || "") > (m.wk || "")) m.wk = x.wk;
+  if (x.cert) { m.cert = m.cert || {}; Object.entries(x.cert).forEach(([k, c]) => { if (c && (!m.cert[k] || (c.s || 0) > (m.cert[k].s || 0))) m.cert[k] = Object.assign({}, c, m.cert[k] && m.cert[k].d < c.d ? {d: m.cert[k].d} : {}); }); }
   if (x.best) { m.best = m.best || {}; Object.entries(x.best).forEach(([k, v]) => { m.best[k] = Math.max(m.best[k] || 0, v || 0); }); }
   if (x.stats) { m.stats = m.stats || {ans: 0, right: 0}; m.stats.ans = Math.max(m.stats.ans || 0, x.stats.ans || 0); m.stats.right = Math.max(m.stats.right || 0, x.stats.right || 0); }
   if (x.taunt && (!m.taunt || x.taunt.at > m.taunt.at)) m.taunt = x.taunt;
@@ -338,8 +341,8 @@ function grade(result) {
     o.answered++;
     if (result.ok) o.right++;
     if (!o.noSrs && o.kind !== "placement") noteMistake(q.item.id, result.ok);
-    if (o.noSrs) {}
-    else if (!["test", "leveltest", "placement", "duel"].includes(o.kind)) {
+    if (o.noSrs || !ITEM[q.item.id]) {}
+    else if (!["test", "leveltest", "placement", "duel", "exam"].includes(o.kind)) {
       const cur = S.srs[q.item.id] || [0, 0];
       if (result.ok) { const b = Math.min((cur[0] || 0) + 1, 6); S.srs[q.item.id] = [b, dnum() + INT[b]]; }
       else S.srs[q.item.id] = [0, dnum()];
@@ -347,7 +350,7 @@ function grade(result) {
   }
   if (result.ok) {
     o.combo++; o.best = Math.max(o.best, o.combo);
-    const prod = ["type", "dictado", "clozeType", "build", "speak", "translate", "conj", "dictS"].includes(q.type);
+    const prod = ["type", "dictado", "clozeType", "build", "speak", "translate", "conj", "dictS"].includes(q.type) && o.kind !== "trainer";
     let g = firstTime ? (prod ? 15 : 10) : 4;
     if (result.near) g = Math.round(g * 0.7);
     if (o.combo >= 5 && firstTime) g += 5;
@@ -355,7 +358,7 @@ function grade(result) {
     o.xp += g; result.gain = g;
   } else {
     o.combo = 0;
-    if (["lesson", "review", "drill", "mist"].includes(o.kind)) {
+    if (["lesson", "review", "drill", "mist", "workout", "trainer"].includes(o.kind) && q.type !== "conj") {
       const alt = q.item.kind === "v" ? (q.type === "mcR" ? "mcP" : "mcR") : "cloze";
       o.queue.push(makeQ(q.item, q.type === "speak" ? "speak" : alt));
     }
@@ -415,6 +418,13 @@ function finish() {
   } else if (o.kind === "conj") { xp += 10; msg = "Verb forms stick with practice. Open Verb tables any time to check a form.";
   } else if (o.kind === "pairs") { xp += 10; saveMe(d => { d.best = d.best || {}; d.best.ear = Math.max(d.best.ear || 0, o.right); }); msg = o.right + " of " + o.answered + " heard right. Stress and rr are the sounds that trip most learners up.";
   } else if (o.kind === "dicts") { xp += 10; msg = "Dictation trains your ear and your spelling at once.";
+  } else if (o.kind === "trainer") { xp += 10; const k = "tr_" + o.trainer.id; saveMe(d => { d.best = d.best || {}; d.best[k] = Math.max(d.best[k] || 0, o.right); }); msg = o.right >= 9 ? "You've got this rule down." : o.right >= 6 ? "Getting there. Read the rule once more, then go again." : "This one takes practice. The reasons after each answer are the key.";
+  } else if (o.kind === "idioms") { xp += 10; msg = o.right + " of " + o.answered + ". Idioms make you sound like a local.";
+  } else if (o.kind === "workout") { xp += 10; const first = !workoutDone(); if (first) { xp += 30; saveMe(d => { d.wk = dkey(); d.wkN = (d.wkN || 0) + 1; }); } msg = first ? "Workout done, +30 bonus. Same time tomorrow?" : "Extra workout done. The bonus comes back tomorrow.";
+  } else if (o.kind === "exam") {
+    pass = o.right >= o.need; const lv = o.level.lv;
+    if (pass) { xp += 150; saveMe(d => { d.cert = d.cert || {}; const c = d.cert[lv]; if (!c || o.right > c.s) d.cert[lv] = {d: c ? c.d : dkey(), s: o.right}; d.done = d.done || {}; UNITS.filter(x => x.lv <= lv).forEach(x => { if (!d.done[x.id]) d.done[x.id] = "t"; }); }); msg = "Passed with " + o.right + " of 20. Your certificate is ready."; }
+    else msg = "You got " + o.right + " of 20. You need 16. Work through the units and try again.";
   } else if (o.kind === "mist") { xp += 10; const left = mistakeItems().length; msg = left ? left + " mistakes left in your notebook. Each clears after two right answers in a row." : "Notebook cleared. ¡Perfecto!";
   } else if (o.kind === "review" || o.kind === "drill") { xp += 10; msg = "Nice work. Reviewed words come back right before you'd forget them."; }
   o.final = {xp, acc, msg, pass};
@@ -458,6 +468,7 @@ function viewLearn() {
   let h = `<section class="hero"><div class="ringbox">${ring(todayXp(d), d.goal || 50, "var(--gold)", 64)}<span>${Math.min(100, Math.round(todayXp(d) / (d.goal || 50) * 100))}%</span></div><div><p class="eyebrow">Today's goal</p><h1>${todayXp(d) >= (d.goal || 50) ? "Goal hit. Keep the streak hot." : "Next up: " + esc(cu.t)}</h1><div class="row"><button class="btn gold" data-act="unit" data-v="${cu.id}">Continue</button>${due ? `<button class="btn ghost" data-act="review">Review ${due}</button>` : ""}</div></div></section>`;
   h += rivalStrip();
   h += weekStrip(d);
+  h += workoutCard();
   { const M = (window.PIQUE_MEDIA || {})[cu.lv] || []; if (M.length) { const p = M[dnum() % M.length]; h += `<button class="card pick" data-act="media"><p class="eyebrow">Today's pick for ${esc(LEVELS[cu.lv - 1].cefr)} · ${esc(KIND[p.k] || "")}</p><b>${esc(p.t)}</b><p>${esc(p.why)}</p></button>`; } }
   if (!d.placed && doneCount(d) === 0) h += `<div class="card note"><b>Know some Spanish already?</b><p>Take the placement test and skip everything you know. It takes about 5 minutes.</p><button class="btn" data-act="placement">Take placement test</button></div>`;
   LEVELS.forEach(L => {
@@ -535,11 +546,11 @@ function viewMe() {
   h += `<section class="card"><b>Streak freezes: ${d.freezes || 0} of 3</b><p class="small">You earn one every time your streak reaches a multiple of 7 days. Miss a day and one is used automatically, so your streak survives.</p></section>`;
   h += `<button class="card tile" data-act="edit"><b>Name, color and daily goal</b><p>Goal: ${d.goal || 50} XP a day</p></button>`;
   { const T = window.PIQUE_THEMES || [], cur = T.find(t => t.id === (d.theme || S.themeOn || "pique")) || T[0]; if (cur) h += `<button class="card tile" data-act="themes"><b>Theme: ${esc(cur.name)}</b><p>${T.length} color themes, from bright to dark. Yours only, your rival keeps theirs.</p></button>`; }
-  { const bn = badgesOf(d).filter(b => b.on).length; h += `<button class="card tile" data-act="stats"><b>Stats</b><p>${d.xp || 0} XP, ${srsCount(1)} words learned, best streak ${bestStreakOf(d)}.</p></button><button class="card tile" data-act="badges"><b>Badges</b><p>${bn} of ${BADGES.length} earned.</p></button><button class="card tile" data-act="journal"><b>Writing journal</b><p>${(X().j || []).length} entries saved.</p></button><button class="card tile" data-act="display"><b>Display</b><p>Text size and reduced motion for this device.</p></button><button class="card tile" data-act="reminder"><b>Daily reminder</b><p>Add a repeating reminder to your phone's calendar.</p></button>`; }
+  { const bn = badgesOf(d).filter(b => b.on).length; h += `<button class="card tile" data-act="stats"><b>Stats</b><p>${d.xp || 0} XP, ${srsCount(1)} words learned, best streak ${bestStreakOf(d)}.</p></button><button class="card tile" data-act="badges"><b>Badges</b><p>${bn} of ${BADGES.length} earned.</p></button><button class="card tile" data-act="journal"><b>Writing journal</b><p>${(X().j || []).length} entries saved.</p></button><button class="card tile" data-act="display"><b>Display</b><p>Text size and reduced motion for this device.</p></button><button class="card tile" data-act="exams"><b>Certificates</b><p>${d.cert ? Object.keys(d.cert).length : 0} of ${LEVELS.length} level exams passed.</p></button><button class="card tile" data-act="backup"><b>Backup and restore</b><p>Download your progress as a file, or restore one.</p></button><button class="card tile" data-act="shortcuts"><b>Keyboard shortcuts</b><p>Press ? any time on a computer.</p></button><button class="card tile" data-act="reminder"><b>Daily reminder</b><p>Add a repeating reminder to your phone's calendar.</p></button>`; }
   h += `<button class="card tile" data-act="sfx"><b>Sound effects: ${sfxOn() ? "on" : "off"}</b><p>Tap to turn ${sfxOn() ? "off" : "on"} the dings for right and wrong answers.</p></button>`;
   h += `<button class="card tile" data-act="placement"><b>Placement test</b><p>Skip ahead past everything you already know.</p></button>`;
   h += `<section class="card"><h3>Playing with your partner</h3><p>Each of you signs in with your own username and password, so progress is kept per person. Send your partner this site's address and their login. Anyone can change their own password here.</p>${S.local ? "" : `<div class="row"><button class="btn ghost" data-act="pw">Change password</button><button class="btn ghost" data-act="signout">Sign out</button></div><p class="small">Signed in as ${esc(S.login || "")}</p>`}</section>`;
-  h += `<section class="card"><h3>How this course works</h3><p class="small">Built on what research shows works best: active recall (you produce answers, not just recognize them), spaced repetition (words come back right before you'd forget them), mixing old and new material, instant feedback, and practice in all four skills: listening, speaking, reading and writing. 48 units take you from zero to college level (CEFR A1 to C1). Anything you already know, you can test out of.</p></section>`;
+  h += `<section class="card"><h3>How this course works</h3><p class="small">Built on what research shows works best: active recall (you produce answers, not just recognize them), spaced repetition (words come back right before you'd forget them), mixing old and new material, instant feedback, and practice in all four skills: listening, speaking, reading and writing. 50 units take you from zero to college level (CEFR A1 to C1). Anything you already know, you can test out of.</p></section>`;
   return h;
 }
 
@@ -600,7 +611,7 @@ function viewSession() {
     if (r && !S.local) { const a = todayXp(S.mine), b = todayXp(r.d); extra = `<p class="small">${a === b ? "You and " + esc(nameOf(r.id, r.d)) + " are tied today." : a > b ? "You're " + (a - b) + " XP ahead of " + esc(nameOf(r.id, r.d)) + " today." : esc(nameOf(r.id, r.d)) + " is " + (b - a) + " XP ahead of you today. Go again?"}</p>`; }
     const party = f.pass !== false && (f.acc >= 0.6 || o.kind === "duel");
     const conf = party ? `<div class="confetti" aria-hidden="true">${Array.from({length: 36}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.12}s;--r:${(i * 53) % 360}deg;--c:${["#c8102e", "#f1b400", "#1e9e5a", "#1f6fd1", "#ef7d10"][i % 5]}"></i>`).join("")}</div>` : "";
-    return `<div class="sess done">${conf}<div class="qbody center"><p class="eyebrow">${esc(o.title)}</p><h2>${f.pass === false ? "Not this time" : o.kind === "duel" ? o.score.toLocaleString() + " points" : o.kind === "speed" ? o.right + " right" : "¡Muy bien!"}</h2><div class="stats"><div><b>+${f.xp}</b><small>XP</small></div><div><b>${Math.round(f.acc * 100)}%</b><small>first try</small></div><div><b>${o.best}</b><small>best combo</small></div></div><p>${esc(f.msg)}</p>${extra}</div><div class="sfoot"><button class="btn gold big" data-act="close">Continue</button></div></div>`;
+    return `<div class="sess done">${conf}<div class="qbody center"><p class="eyebrow">${esc(o.title)}</p><h2>${f.pass === false ? "Not this time" : o.kind === "duel" ? o.score.toLocaleString() + " points" : o.kind === "speed" ? o.right + " right" : "¡Muy bien!"}</h2><div class="stats"><div><b>+${f.xp}</b><small>XP</small></div><div><b>${Math.round(f.acc * 100)}%</b><small>first try</small></div><div><b>${o.best}</b><small>best combo</small></div></div><p>${esc(f.msg)}</p>${o.kind === "exam" && f.pass ? `<button class="btn" data-act="cert" data-v="${o.level.lv}">See certificate</button>` : ""}${extra}</div><div class="sfoot"><button class="btn gold big" data-act="close">Continue</button></div></div>`;
   }
   const q = curQ(), fb = o.state === "fb";
   const pct = Math.min(100, o.idx / Math.max(o.total, o.queue.length) * 100);
@@ -611,7 +622,7 @@ function viewSession() {
   } else {
     const r = o.fb, i = q.item;
     const correct = q.choices ? q.answer : (q.type === "clozeType" ? i.es : q.type === "type" || q.type === "dictado" ? i.es : i.es);
-    foot = `<div class="fb ${r.ok ? "ok" : "no"}"><div><b>${r.ok ? (r.near ? "Almost. Watch the accents." : pick(["¡Correcto!", "¡Eso es!", "¡Perfecto!", "¡Genial!"])) + (r.gain ? ` <span class="gain">+${r.gain}</span>` : "") : "Correct answer:"}</b>${!r.ok || r.near ? `<p class="ans">${esc(correct)}</p>` : ""}${q.item.kind === "s" && q.type !== "cloze" ? `<p class="small">${esc(i.en)}</p>` : ""}${r.ok ? "" : (["type", "clozeType", "translate", "dictado", "build", "conj", "dictS"].includes(q.type) ? `<button class="link" data-act="override">I was right, count it</button>` : "")}</div><button class="btn ${r.ok ? "green" : "red"} big" data-act="next" autofocus>Continue</button></div>`;
+    foot = `<div class="fb ${r.ok ? "ok" : "no"}"><div><b>${r.ok ? (r.near ? "Almost. Watch the accents." : pick(["¡Correcto!", "¡Eso es!", "¡Perfecto!", "¡Genial!"])) + (r.gain ? ` <span class="gain">+${r.gain}</span>` : "") : "Correct answer:"}</b>${!r.ok || r.near ? `<p class="ans">${esc(correct)}</p>` : ""}${q.item.kind === "s" && q.type !== "cloze" ? `<p class="small">${esc(i.en)}</p>` : ""}${i.why ? `<p class="why">${esc(i.why)}</p>` : ""}${r.ok ? "" : (["type", "clozeType", "translate", "dictado", "build", "conj", "dictS"].includes(q.type) ? `<button class="link" data-act="override">I was right, count it</button>` : "")}</div><button class="btn ${r.ok ? "green" : "red"} big" data-act="next" autofocus>Continue</button></div>`;
   }
   const timer = o.kind === "speed" ? `<span class="pts">${Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000))}s · ${o.right} right</span>` : o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
   const kh = q.choices ? "Keys: 1 to 4 to answer, Enter to continue, Esc to quit" : q.type === "build" ? "Keys: 1 to 9 picks a word, Backspace removes, Enter checks" : q.type === "speak" ? "Keys: Space to speak, Enter to continue" : ["listen", "dictado", "pair", "dictS"].includes(q.type) ? "Keys: Ctrl+Space replays, Enter checks" : "Keys: Enter checks, Enter again continues";
@@ -857,6 +868,10 @@ function viewPracticeHub() {
   h += t("review", "Spaced review", due ? due + " words are due. Reviewing right before you forget locks them in." : "All caught up. Extra review drills your weakest words.", due ? ` <span class="pill">${due}</span>` : "");
   h += t("mistakes", "Mistakes notebook", mis ? mis + " words you've missed. Get each right twice in a row to clear it." : "Every word you miss lands here so you can fix it.", mis ? ` <span class="pill">${mis}</span>` : "");
   h += t("cards", "Flashcards", "Flip cards for due words, favorites, mistakes, any unit or your own words.");
+  h += t("workout", "Daily workout", workoutDone() ? "Done today. Go again for extra practice." : "A 5-minute mix of due words, past mistakes, grammar and verbs. +30 bonus once a day.");
+  h += t("trainers", "Focus trainers", "Subjunctive, por or para, ser or estar, preterite or imperfect, false friends. Every answer explained.");
+  h += t("exams", "Level exams", "20 questions per level. Pass and get a certificate you can print." + (d.cert ? " Passed: " + Object.keys(d.cert).length + " of " + LEVELS.length + "." : ""));
+  h += t("games", "Games", "Word match, Ahorcado (hangman), speed round and an idioms quiz.");
   h += t("speed", "Speed round", "60 seconds, as many right as you can. " + (best ? "Your best: " + best + "." : "Set your first record."));
   h += t("verbdrill", "Verb drill", "Type the right form: tener, nosotros, preterite. Tenses unlock with your level.");
   h += t("speakdrill", "Speaking", speakOK() ? "Say words and sentences out loud. Your phone checks your pronunciation." : "Say it out loud, then compare. Voice checking works in Chrome, Edge or Safari.");
@@ -870,6 +885,7 @@ function viewPracticeHub() {
   h += t("verbs", "Verb tables", window.PIQUE_VERBS ? PIQUE_VERBS.list.length + " key verbs in 7 tenses, with the irregulars spelled out." : "Verb tables");
   h += t("grammar", "Grammar guide", "Every grammar tip from the course in one searchable place.");
   h += t("pron", "Pronunciation guide", "How every Spanish letter sounds, where the stress goes, with audio.");
+  h += t("idioms", "Idioms and sayings", (window.PIQUE_IDIOMS || []).length + " expressions with audio, meanings, a quiz and flashcards.");
   h += t("phrases", "Phrasebook", "Phrases for restaurants, travel, the doctor, romance, work and more, with audio and flashcards.");
   h += t("culture", "Culture and countries", "How Spanish sounds in 8 countries, local words, and Spain vs Latin America.");
   h += t("media", "Watch, listen, read", "Podcasts, shows, books and music picked for your level.");
@@ -1235,6 +1251,231 @@ document.addEventListener("click", e => {
   if (a === "a11ycalm") { const s = a11y(); s.calm = v === "1"; try { localStorage.setItem("pique-a11y", JSON.stringify(s)); } catch (x) {} applyA11y(); return renderOv(); }
   if (a === "rub") { const st = o.write; st.rub = st.rub || {}; st.rub[v] = !st.rub[v]; if (!st.rubDone && RUBRIC.every((_, i) => st.rub[i])) { st.rubDone = true; award(10); toast("+10 XP for checking your work."); sfx("ok"); } return renderOv(); }
 });
+
+// ---------- Round 3: trainers, idioms, daily workout, level exams, games, backup, shortcuts ----------
+function trItem(T, row, k) { const [tpl, ans, opts, en, why] = row; return {id: "tr." + T.id + "." + k, kind: "s", lv: T.lv, tpl, ans, opts, en, why, es: tpl.replace("___", ans), u: {items: []}}; }
+function trQ(T, row, k) { const it = trItem(T, row, k); return {item: it, type: "cloze", choices: shuffle([it.ans, ...it.opts]), answer: it.ans}; }
+function openTrainers() {
+  const TR = window.PIQUE_TRAINERS || [], b = (S.mine && S.mine.best) || {};
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Focus trainers</h2><p class="small">Short drills on the choices that trip up most learners. Every answer comes with the reason.</p>${TR.map(T => `<button class="card tile" data-act="trainer" data-v="${esc(T.id)}"><b>${esc(T.t)}</b><p>${esc(LEVELS[T.lv - 1].cefr)} and up · ${T.items.length} items${b["tr_" + T.id] ? " · best " + b["tr_" + T.id] + "/10" : ""}</p></button>`).join("")}</div>`);
+}
+function openTrainer(id) {
+  const T = (window.PIQUE_TRAINERS || []).find(x => x.id === id); if (!T) return;
+  openSimple(() => `<div class="sheet"><button class="x" data-act="trainers">‹</button><p class="eyebrow">Focus trainer</p><h2>${esc(T.t)}</h2><div class="tip"><b>The rule</b><p>${esc(T.intro)}</p></div><ul class="ex">${T.items.slice(0, 3).map(r => { const f = r[0].replace("___", r[1]); return `<li><button class="spk" data-act="say" data-v="${esc(f)}">▶</button><span><b lang="es">${esc(f)}</b><small>${esc(r[4])}</small></span></li>`; }).join("")}</ul><button class="btn gold big" data-act="trainergo" data-v="${esc(T.id)}">Start 10 questions</button></div>`);
+}
+function startTrainer(id) {
+  const T = (window.PIQUE_TRAINERS || []).find(x => x.id === id); if (!T) return;
+  const qs = shuffle(T.items.map((r, k) => [r, k])).slice(0, 10).map(([r, k]) => trQ(T, r, k));
+  openSession({kind: "trainer", trainer: T, noSrs: true, title: T.t, queue: qs});
+}
+
+// ---------- Idioms ----------
+function openIdioms() {
+  const I = window.PIQUE_IDIOMS || [];
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Idioms and sayings</h2><p class="small">${I.length} expressions people really use. Tap to hear each one.</p><div class="row"><button class="btn gold" data-act="idiomquiz">Quiz me</button><button class="btn ghost" data-act="idiomcards">Flashcards</button></div><ul class="wbl">${I.map(([es, en, lit, ex]) => `<li class="wb"><button class="spk" data-act="say" data-v="${esc(es)}" aria-label="Play">▶</button><div><b lang="es">${esc(es)}</b><small>${esc(en)} · word for word: “${esc(lit)}”</small><small lang="es" class="ex2">${esc(ex)}</small></div></li>`).join("")}</ul></div>`);
+}
+function startIdiomQuiz() {
+  const I = window.PIQUE_IDIOMS || [];
+  const qs = shuffle(I.map((r, k) => [r, k])).slice(0, 10).map(([r, k]) => { const it = {id: "idm." + k, kind: "v", lv: 5, es: r[0], en: r[1], u: {items: []}}; return {item: it, type: "mcR", choices: shuffle([r[1], ...shuffle(I.filter(x => x !== r)).slice(0, 3).map(x => x[1])]), answer: r[1]}; });
+  openSession({kind: "idioms", noSrs: true, title: "Idioms quiz", queue: qs});
+}
+
+// ---------- Daily workout ----------
+function workoutDone() { return !!(S.mine && S.mine.wk === dkey()); }
+function startWorkout() {
+  const lv = levelOf(S.mine), cu = currentUnit(S.mine), used = new Set(), qs = [];
+  const take = (arr, n, mode) => { arr.filter(i => i && !used.has(i.id)).slice(0, n).forEach(i => { used.add(i.id); qs.push(makeQ(i, pickType(i, {mode}))); }); };
+  take(dueItems(), 5, "review");
+  take(mistakeItems(), 3, "review");
+  take(shuffle(cu.items.filter(i => S.srs[i.id] || isDone(S.mine, cu) || (S.mine.les || {})[cu.id])), 2, "review");
+  if (qs.length < 6) take(shuffle(ITEMS.filter(i => i.lv <= lv && (isDone(S.mine, i.u) || i.u === cu))), 8 - qs.length, "lesson");
+  const TR = (window.PIQUE_TRAINERS || []).filter(T => T.lv <= Math.max(lv, 2));
+  if (TR.length) for (let k = 0; k < 2; k++) { const T = pick(TR), j = Math.floor(Math.random() * T.items.length); qs.push(trQ(T, T.items[j], j)); }
+  const VB = window.PIQUE_VERBS;
+  if (VB && lv >= 2) { const ts = VB.tenses.filter(t => t.lv <= lv), vs = VB.list.filter(v => v.lv <= Math.max(lv, 2)); for (let k = 0; k < 2; k++) { const v = pick(vs), t = pick(ts), p = pick([0, 1, 2, 3, 5]), f = VB.conj(v, t.id)[p]; qs.push({type: "conj", answers: [f], item: {id: "conj." + v.v + "." + t.id + "." + p, kind: "c", lv, es: f, en: v.en, verb: v.v, tense: t, person: VB.persons[p], u: {items: []}}}); } }
+  openSession({kind: "workout", title: "Daily workout", queue: shuffle(qs)});
+}
+function workoutCard() {
+  const d = S.mine, due = dueItems().length, mis = mistakeItems().length;
+  if (workoutDone()) return `<button class="card strip" data-act="workout"><div><b>Today's workout is done ✓</b><p>Go again any time for more practice. The bonus comes back tomorrow.</p></div></button>`;
+  return `<button class="card strip wkout" data-act="workout"><div><p class="eyebrow">Daily workout · +30 bonus XP</p><b>About 5 minutes, built for you</b><p>${[due ? due + " due words" : "", mis ? mis + " past mistakes" : "", "grammar and verbs"].filter(Boolean).join(", ")}.</p></div></button>`;
+}
+
+// ---------- Level exams and certificates ----------
+function certOf(d, lv) { return d && d.cert && d.cert[lv]; }
+function openExams() {
+  const d = S.mine;
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Level exams</h2><p class="small">20 questions across a whole level, mostly typed answers. Get 16 right to pass. Passing clears the level and earns a Pique course certificate you can print.</p>${LEVELS.map(L => { const c = certOf(d, L.lv); return `<div class="card exam" style="--lc:var(--l${L.lv})"><div><p class="eyebrow">Level ${L.lv} · ${esc(L.cefr)}</p><b>${esc(L.name)}</b><p class="small">${c ? "Passed " + esc(c.d) + " with " + c.s + " of 20" : "Not passed yet"}</p></div><div class="row"><button class="btn ${c ? "ghost" : "gold"}" data-act="exam" data-v="${L.lv}">${c ? "Retake" : "Take exam"}</button>${c ? `<button class="btn" data-act="cert" data-v="${L.lv}">Certificate</button>` : ""}</div></div>`; }).join("")}</div>`);
+}
+function startExam(lv) {
+  const pool = shuffle(ITEMS.filter(i => i.lv === lv));
+  const vs = pool.filter(i => i.kind === "v").slice(0, 8), ss = pool.filter(i => i.kind === "s").slice(0, 12);
+  const qs = shuffle([...vs, ...ss]).map((i, k) => makeQ(i, i.kind === "v" ? (k % 3 === 0 ? "mcR" : "type") : (lv <= 2 && k % 2 ? "cloze" : k % 4 === 0 && lv >= 4 ? "translate" : "clozeType")));
+  openSession({kind: "exam", level: LEVELS[lv - 1], title: "Level " + lv + " exam (" + LEVELS[lv - 1].cefr + ")", need: 16, queue: qs});
+}
+function openCert(lv) {
+  const d = S.mine, c = certOf(d, lv), L = LEVELS[lv - 1]; if (!c || !L) return;
+  const can = {1: "understand and use everyday expressions, introduce yourself and handle simple exchanges", 2: "talk about routines, the past and plans, and get by on a trip", 3: "tell stories, give opinions and deal with most everyday situations", 4: "use the subjunctive, argue a point and follow complex speech", 5: "use nuanced grammar, idioms and formal register with confidence"}[lv];
+  openSimple(() => `<div class="sheet cert-wrap"><button class="x noprint" data-act="close">×</button><div class="cert" style="--lc:var(--l${lv})"><p class="eyebrow">Pique course certificate</p><h2>${esc(myName())}</h2><p>completed the Pique level ${lv} exam</p><p class="cl">${esc(L.cefr)} · ${esc(L.name)}</p><p>with <b>${c.s} of 20</b> on ${esc(new Date(c.d + "T12:00").toLocaleDateString(undefined, {year: "numeric", month: "long", day: "numeric"}))}.</p><p class="small">This shows you can ${esc(can)}.</p><p class="fine">Issued by the Pique app for personal use. Not an official CEFR or DELE qualification.</p></div><div class="row noprint"><button class="btn gold" data-act="print">Print or save as PDF</button></div></div>`);
+}
+
+// ---------- Games ----------
+function gamePool(n) {
+  const lv = levelOf(S.mine);
+  const seen = Object.keys(S.srs).map(id => ITEM[id]).filter(i => i && i.kind === "v");
+  const pool = seen.length >= n ? seen : ITEMS.filter(i => i.kind === "v" && i.lv <= lv);
+  const out = [], es = new Set(), en = new Set();
+  for (const i of shuffle(pool)) { if (es.has(i.es) || en.has(i.en) || i.es.length > 24 || i.en.length > 28) continue; es.add(i.es); en.add(i.en); out.push(i); if (out.length >= n) break; }
+  return out;
+}
+function startMatch() {
+  const items = gamePool(6);
+  if (items.length < 4) { toast("Finish a lesson first, then come back to play."); return; }
+  const tiles = shuffle([...items.map((i, k) => ({k, t: i.es, es: 1})), ...items.map((i, k) => ({k, t: i.en, es: 0}))]);
+  const st = {tiles, sel: null, got: {}, miss: 0, t0: Date.now(), n: items.length, done: null};
+  openSimple(() => {
+    if (st.done) return `<div class="sheet"><button class="x" data-act="close">×</button><h2>${st.done.pts} points</h2><p>All ${st.n} pairs in ${st.done.secs} seconds with ${st.miss} miss${st.miss === 1 ? "" : "es"}. +10 XP.</p><p class="small">Your best: ${Math.max(st.done.pts, st.done.prev)}${st.done.pts > st.done.prev ? " (new record)" : ""}.</p><div class="row"><button class="btn gold" data-act="match">Play again</button><button class="btn ghost" data-act="close">Done</button></div></div>`;
+    return `<div class="sheet"><button class="x" data-act="close">×</button><h2>Word match</h2><p class="small">Tap a Spanish word, then its meaning. Fast and few misses scores best.</p><div class="mgrid">${st.tiles.map((x, j) => `<button class="mt ${st.got[x.k] ? "got" : ""} ${st.sel === j ? "sel" : ""} ${st.bad === j ? "bad" : ""}" data-act="mtile" data-v="${j}" ${st.got[x.k] ? "disabled" : ""} ${x.es ? 'lang="es"' : ""}>${esc(x.t)}</button>`).join("")}</div></div>`;
+  }, {match: st});
+}
+function tapMatch(j) {
+  const st = S.ov.match, x = st.tiles[j]; if (!x || st.got[x.k]) return;
+  st.bad = null;
+  if (st.sel === null || st.sel === j) { st.sel = st.sel === j ? null : j; if (x.es) say(x.t); return renderOv(); }
+  const y = st.tiles[st.sel];
+  if (y.es === x.es) { st.sel = j; if (x.es) say(x.t); return renderOv(); }
+  if (y.k === x.k) { st.got[x.k] = true; st.sel = null; sfx("ok"); }
+  else { st.miss++; st.bad = j; st.sel = null; sfx("no"); }
+  if (Object.keys(st.got).length === st.n) {
+    const secs = Math.round((Date.now() - st.t0) / 1000), pts = Math.max(50, 600 - secs * 10 - st.miss * 25), prev = ((S.mine.best || {}).match) || 0;
+    st.done = {secs, pts, prev};
+    saveMe(d => { d.best = d.best || {}; d.best.match = Math.max(d.best.match || 0, pts); });
+    award(10); sfx("win");
+  }
+  renderOv();
+}
+const HANG_KEYS = "abcdefghijklmnñopqrstuvwxyz".split("");
+const baseLetter = c => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() === "n" && c.toLowerCase() === "ñ" ? "ñ" : c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function startHang(streak = 0) {
+  const pool = gamePool(40).filter(i => /^[a-záéíóúüñ]+( [a-záéíóúüñ]+)?$/i.test(i.es) && i.es.replace(/ /g, "").length >= 4);
+  const w = pool[0] || ITEMS.find(i => i.kind === "v" && /^[a-záéíóúñ]{4,}$/i.test(i.es));
+  if (!w) return;
+  const st = {w, g: {}, lives: 6, streak, over: null};
+  openSimple(() => {
+    const word = w.es, show = [...word].map(c => c === " " ? "&nbsp;&nbsp;" : st.g[baseLetter(c)] || st.over ? `<b>${esc(c)}</b>` : "<b>&nbsp;</b>").join("");
+    return `<div class="sheet"><button class="x" data-act="close">×</button><div class="row between"><h2>Ahorcado</h2><span class="pts">${"♥".repeat(st.lives)}${"♡".repeat(6 - st.lives)}</span></div><p class="small">Guess the Spanish word. Accents come for free: guess a and you get á too.</p><p class="hint"><b>Meaning:</b> ${esc(w.en)}</p><div class="hword" lang="es">${show}</div>${st.over ? `<div class="tip"><b>${st.over === "win" ? "¡Lo tienes! +10 XP" : "Out of lives"}</b><p lang="es">${esc(word)} · ${esc(w.en)}${st.over === "win" ? ` · win streak ${st.streak}` : ""}</p><button class="spk" data-act="say" data-v="${esc(word)}">▶</button></div><div class="row"><button class="btn gold" data-act="hang" data-v="${st.over === "win" ? st.streak : 0}">Next word</button><button class="btn ghost" data-act="close">Done</button></div>` : `<div class="hkeys">${HANG_KEYS.map(k => `<button class="hk ${st.g[k] ? (word.split("").some(c => baseLetter(c) === k) ? "y" : "n") : ""}" data-act="hkey" data-v="${k}" ${st.g[k] ? "disabled" : ""}>${k}</button>`).join("")}</div>`}</div>`;
+  }, {hang: st});
+}
+function guessHang(k) {
+  const st = S.ov && S.ov.hang; if (!st || st.over || st.g[k]) return;
+  st.g[k] = true;
+  const letters = [...st.w.es].filter(c => c !== " ");
+  if (!letters.some(c => baseLetter(c) === k)) { st.lives--; sfx("no"); }
+  if (letters.every(c => st.g[baseLetter(c)])) { st.over = "win"; st.streak++; award(10); sfx("win"); saveMe(d => { d.best = d.best || {}; d.best.hang = Math.max(d.best.hang || 0, st.streak); }); }
+  else if (st.lives <= 0) { st.over = "lose"; }
+  renderOv();
+}
+
+// ---------- Backup and restore ----------
+function exportBackup() {
+  const data = {app: "pique", v: 1, at: new Date().toISOString(), name: myName(), player: S.mine, srs: S.srs};
+  const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "pique-backup-" + dkey() + ".json";
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast("Backup downloaded.");
+}
+function cleanBackup(obj) {
+  if (!obj || obj.app !== "pique" || typeof obj.player !== "object" || !obj.player) return null;
+  const p = obj.player, num = v => (typeof v === "number" && isFinite(v) && v >= 0 ? v : 0);
+  const keepNums = o => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([k]) => typeof k === "string" && k.length < 40).map(([k, v]) => [k, num(v)]));
+  const player = {xp: num(p.xp), days: keepNums(p.days), les: keepNums(p.les), best: keepNums(p.best), bestStreak: num(p.bestStreak), freezes: Math.min(3, num(p.freezes)), placed: !!p.placed, last: typeof p.last === "string" ? p.last.slice(0, 10) : undefined, streak: num(p.streak), wkN: num(p.wkN)};
+  player.done = Object.fromEntries(Object.entries(p.done || {}).filter(([k, v]) => UNITS.some(u => u.id === k) && v).map(([k, v]) => [k, String(v).slice(0, 2)]));
+  if (p.stats) player.stats = {ans: num(p.stats.ans), right: num(p.stats.right)};
+  if (p.cert && typeof p.cert === "object") player.cert = Object.fromEntries(Object.entries(p.cert).filter(([k, c]) => +k >= 1 && +k <= LEVELS.length && c && typeof c.d === "string").map(([k, c]) => [k, {d: c.d.slice(0, 10), s: Math.min(20, num(c.s))}]));
+  if (p.duel && typeof p.duel === "object") player.duel = Object.fromEntries(Object.entries(p.duel).filter(([k, x]) => /^\d{4}-\d\d-\d\d$/.test(k) && x && typeof x === "object").map(([k, x]) => [k, {s: num(x.s), c: num(x.c), t: num(x.t)}]));
+  const srs = {};
+  Object.entries(obj.srs || {}).forEach(([id, v]) => { if (ITEM[id] && Array.isArray(v) && v.length === 2) srs[id] = [Math.min(6, num(v[0])), num(v[1])]; });
+  const x = obj.srs && obj.srs._x;
+  if (x && typeof x === "object") {
+    const cx = {};
+    if (Array.isArray(x.fav)) cx.fav = x.fav.filter(id => ITEM[id]);
+    if (x.m && typeof x.m === "object") cx.m = Object.fromEntries(Object.entries(x.m).filter(([id, v]) => ITEM[id] && Array.isArray(v)).map(([id, v]) => [id, v.slice(0, 3).map(num)]));
+    if (Array.isArray(x.cards)) cx.cards = x.cards.filter(c => c && typeof c.es === "string" && typeof c.en === "string").slice(0, 300).map(c => ({id: String(c.id || "my." + Math.random().toString(36).slice(2, 8)).slice(0, 30), es: c.es.slice(0, 80), en: c.en.slice(0, 80), b: num(c.b), d: num(c.d)}));
+    if (x.st && typeof x.st === "object") cx.st = keepNums(x.st);
+    if (Array.isArray(x.j)) cx.j = x.j.filter(e => e && typeof e.t === "string").slice(0, 40).map(e => ({d: String(e.d || "").slice(0, 10), p: String(e.p || "").slice(0, 200), t: e.t.slice(0, 1500)}));
+    srs._x = cx;
+  }
+  return {player, srs};
+}
+function importBackupText(text) {
+  let obj; try { obj = JSON.parse(text); } catch (e) { toast("That file isn't a Pique backup."); return false; }
+  const c = cleanBackup(obj); if (!c) { toast("That file isn't a Pique backup."); return false; }
+  const me = mergePlayer(S.mine, c.player);
+  const srs = mergeSrs(S.srs, c.srs);
+  if (c.srs._x) { const mx = srs._x || {}; (c.srs._x.cards || []).forEach(cd => { mx.cards = mx.cards || []; if (!mx.cards.some(y => y.es === cd.es && y.en === cd.en)) mx.cards.push(cd); }); srs._x = mx; }
+  saveMe(d => { Object.keys(me).forEach(k => { d[k] = me[k]; }); });
+  S.srs = srs; saveSrs();
+  toast("Backup restored. Anything you'd done since was kept too.");
+  renderMain(); return true;
+}
+function openBackup() {
+  openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Backup and restore</h2><p>Your progress already saves to your account. This gives you your own copy as a file, just in case.</p><button class="btn gold big" data-act="exportbk">Download my backup</button><h3>Restore</h3><p class="small">Restoring only adds. It keeps whichever is further along, the backup or your account, so nothing you've done gets undone.</p><label class="btn ghost big filebtn">Choose a backup file<input type="file" id="bkfile" accept="application/json,.json" hidden></label></div>`);
+}
+
+// ---------- Keyboard shortcuts ----------
+function openShortcuts() {
+  const rows = [["1 to 4", "Pick an answer"], ["Enter", "Check, then continue"], ["Esc", "Close or quit"], ["Ctrl + Space", "Replay the audio"], ["Space", "Speak (speaking questions)"], ["1 to 9, Backspace", "Build a sentence"], ["Letters", "Guess in Ahorcado"], ["?", "Show this list"]];
+  openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Keyboard shortcuts</h2><table class="keys2">${rows.map(([k, t]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(t)}</td></tr>`).join("")}</table></div>`);
+}
+
+BADGES.push(
+  ["cert", "Certificado", "Pass a level exam", d => !!(d.cert && Object.keys(d.cert).length)],
+  ["certall", "Graduado", "Pass all five level exams", d => !!(d.cert && LEVELS.every(L => d.cert[L.lv]))],
+  ["wk7", "Constante", "Finish 7 daily workouts", d => (d.wkN || 0) >= 7],
+  ["hang5", "Ahorcado", "Win 5 Ahorcado words in a row", d => ((d.best && d.best.hang) || 0) >= 5],
+  ["match", "Memoria", "Score 400 in word match", d => ((d.best && d.best.match) || 0) >= 400]
+);
+
+document.addEventListener("change", e => {
+  if (e.target && e.target.id === "bkfile" && e.target.files && e.target.files[0]) {
+    const f = e.target.files[0];
+    if (f.size > 1500000) { toast("That file is too big to be a Pique backup."); return; }
+    f.text().then(t => { if (importBackupText(t)) S.ov = null, renderOv(); });
+  }
+});
+document.addEventListener("keydown", e => {
+  const tag = (document.activeElement && document.activeElement.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (S.ov && S.ov.hang && /^[a-zñ]$/i.test(e.key) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); guessHang(e.key.toLowerCase()); return; }
+  if (e.key === "?" && !(S.ov && S.ov.type === "session")) { e.preventDefault(); openShortcuts(); }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (a === "trainers") return openTrainers();
+  if (a === "trainer") return openTrainer(v);
+  if (a === "trainergo") return startTrainer(v);
+  if (a === "idioms") return openIdioms();
+  if (a === "idiomquiz") return startIdiomQuiz();
+  if (a === "idiomcards") return openCards((window.PIQUE_IDIOMS || []).map((r, i) => ({id: "idm." + i, es: r[0], en: r[1], phrase: true})));
+  if (a === "workout") return startWorkout();
+  if (a === "exams") return openExams();
+  if (a === "exam") return startExam(+v);
+  if (a === "cert") return openCert(+v);
+  if (a === "print") { try { window.print(); } catch (err) {} return; }
+  if (a === "match") return startMatch();
+  if (a === "mtile") return tapMatch(+v);
+  if (a === "hang") return startHang(+v || 0);
+  if (a === "hkey") return guessHang(v);
+  if (a === "games") return openGames();
+  if (a === "backup") return openBackup();
+  if (a === "exportbk") return exportBackup();
+  if (a === "shortcuts") return openShortcuts();
+});
+function openGames() {
+  const b = (S.mine && S.mine.best) || {};
+  openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Games</h2><button class="card tile" data-act="match"><b>Word match</b><p>Pair 6 words with their meanings, against the clock.${b.match ? " Best: " + b.match + " points." : ""}</p></button><button class="card tile" data-act="hang"><b>Ahorcado (hangman)</b><p>Guess the Spanish word from its meaning, letter by letter.${b.hang ? " Best streak: " + b.hang + "." : ""}</p></button><button class="card tile" data-act="speed"><b>Speed round</b><p>60 seconds, as many right as you can.${b.speed ? " Best: " + b.speed + "." : ""}</p></button><button class="card tile" data-act="idiomquiz"><b>Idioms quiz</b><p>What does “tomar el pelo” really mean?</p></button></div>`);
+}
 
 // ---------- Hot reload ----------
 try { window.claude?.hot?.snapshot(() => ({tab: S.tab})); } catch (e) {}

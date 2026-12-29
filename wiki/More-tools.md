@@ -36,4 +36,4 @@ Your rank grows with total XP: Novato (0), Aprendiz (100), Explorador (500), Con
 Text size (Normal, Large, Extra large) and Reduce motion, which turns off animations. These apply on the device you set them on.
 
 ## New badges
-Oído fino (9 of 10 in ear training) and Semana perfecta (daily goal hit every day from Monday to Sunday), for 22 badges in total.
+Oído fino (9 of 10 in ear training) and Semana perfecta (daily goal hit every day from Monday to Sunday), for 22 badges at the time (27 now).

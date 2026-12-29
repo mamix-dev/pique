@@ -22,6 +22,6 @@ Three prompts per level. Your writing is saved to your journal, and a five-point
 Answers ignore capitals and punctuation. A missing accent still counts but earns a little less. If Pique marks you wrong and you were right, tap **I was right, count it**.
 
 ## Keyboard shortcuts (computer)
-1 to 4 picks an answer. Enter checks and continues. Space starts speaking. In sentence building, 1 to 9 picks a word and Backspace removes the last one. Ctrl+Space replays audio. Esc closes or quits.
+1 to 4 picks an answer. Enter checks and continues. Space starts speaking. In sentence building, 1 to 9 picks a word and Backspace removes the last one. Ctrl+Space replays audio. Esc closes or quits. Press ? to see the full list.
 
 More tools (mistakes notebook, flashcards, speed round, verb drill, word bank and guides) are on [Learning tools](Tools.md).
