@@ -35,7 +35,7 @@ Never paste the **secret** or **service_role** key. The publishable key is meant
 ## 5. Put the site on GitHub Pages
 
 1. On github.com, click **New repository**. Name it `pique`, set it to **Public** (free Pages needs a public repo), and create it.
-2. Click **uploading an existing file** (or **Add file > Upload files**). Drag in `index.html`, `app.js`, `course.js`, `config.js` and the whole `vendor` folder. You can leave out `setup.sql` and `SETUP.md`. Click **Commit changes**.
+2. Click **uploading an existing file** (or **Add file > Upload files**). Drag in `index.html`, `app.js`, `course.js`, `config.js`, `sw.js`, `manifest.webmanifest` and the `vendor` and `icons` folders. You can leave out `setup.sql` and `SETUP.md`. Click **Commit changes**.
 3. Go to the repo's **Settings > Pages**. Under **Build and deployment**, set Source to **Deploy from a branch**, Branch to **main** and folder **/ (root)**, then **Save**.
 4. After a minute or two the page shows your address, like `https://YOUR-GITHUB-NAME.github.io/pique/`.
 
@@ -43,7 +43,8 @@ Never paste the **secret** or **service_role** key. The publishable key is meant
 
 - Open the address on your phone, sign in, pick your name and color, and take the placement test.
 - Send her the address, her username and her password.
-- For an app feel, use **Share > Add to Home Screen** (iPhone Safari) or **Add to Home screen** (Android Chrome).
+- To install it like an app: on iPhone, open the site in Safari and tap **Share > Add to Home Screen**. On Android, open it in Chrome and tap **Install app** (or **Add to Home screen**). It opens full screen with its own icon, and works offline using your last saved progress.
+- On iPhone, the home-screen app keeps its own sign-in, so sign in once more the first time you open it from the icon.
 - Speaking practice uses the phone's microphone: allow it when asked. Voice checking works in Chrome, Edge and Safari. Listening uses the phone's built-in Spanish voice.
 
 ## Changing things later

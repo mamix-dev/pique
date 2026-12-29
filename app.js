@@ -44,7 +44,7 @@ function lcsRatio(a, b) {
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
 
 // ---------- State ----------
-const S = {tab: "learn", me: null, players: {}, names: {}, mine: null, srs: {}, loaded: false, local: false, readOnly: false, ov: null, db: null, user: null, tts: null, sample: null, speechOff: false, timedOut: false};
+const S = {tab: "learn", me: null, players: {}, names: {}, mine: null, srs: {}, loaded: false, local: false, readOnly: false, ov: null, db: null, user: null, tts: null, sample: null, speechOff: false, timedOut: false, unsaved: {}};
 const DEF = () => ({nick: "", color: "#d6203a", goal: 50, xp: 0, days: {}, streak: 0, last: "", done: {}, les: {}, duel: {}, taunt: null, joined: Date.now(), placed: false, v: 1});
 const COLORS = ["#d6203a", "#1f6fd1", "#0f9d6e", "#8a3ffc", "#e8730c", "#d13a8c"];
 
@@ -71,9 +71,11 @@ function saveMe(fn) {
   S.mine = base;
   if (!S.local && S.me) S.players[S.me] = base;
   renderMain();
-  chain = chain.then(() => write("me", base)).catch(onWriteErr);
+  chain = chain.then(() => write("me", base)).catch(e => { S.unsaved.me = base; onWriteErr(e); });
 }
-function saveSrs() { const body = {items: S.srs, at: Date.now()}; srsChain = srsChain.then(() => write("srs", body)).catch(onWriteErr); }
+function saveSrs() { const body = {items: S.srs, at: Date.now()}; srsChain = srsChain.then(() => write("srs", body)).catch(e => { S.unsaved.srs = body; onWriteErr(e); }); }
+function flushUnsaved() { const u = S.unsaved; S.unsaved = {}; if (u.me) chain = chain.then(() => write("me", u.me)).catch(e => { S.unsaved.me = S.unsaved.me || u.me; }); if (u.srs) srsChain = srsChain.then(() => write("srs", u.srs)).catch(e => { S.unsaved.srs = S.unsaved.srs || u.srs; }); }
+window.addEventListener("online", () => { if (S.unsaved.me || S.unsaved.srs) { flushUnsaved(); toast("Back online. Progress saved."); } });
 let pending = 0;
 async function write(kind, body) {
   if (S.local) { try { localStorage.setItem("pique-" + kind, JSON.stringify(body)); } catch (e) {} return; }
@@ -85,12 +87,13 @@ async function write(kind, body) {
     let {error} = await S.sb.from(table).upsert(row);
     if (error) { await new Promise(r => setTimeout(r, 900)); ({error} = await S.sb.from(table).upsert(row)); }
     if (error) throw error;
+    if (S.unsaved[kind]) delete S.unsaved[kind];
   } finally { pending--; }
 }
 function onWriteErr(e) {
   const m = String((e && e.message) || "");
   if (/JWT|auth|session/i.test(m)) { toast("You were signed out. Sign in again to save."); openLogin(); }
-  else toast("Progress didn't save. Check your connection.");
+  else toast(navigator.onLine === false ? "You're offline. Progress will save when you're back online." : "Progress didn't save. It will try again when you reconnect.");
 }
 function award(xp) {
   if (!xp) return;
@@ -102,6 +105,24 @@ function award(xp) {
   });
 }
 
+// ---------- Sounds ----------
+let actx = null;
+function sfxOn() { try { return localStorage.getItem("pique-sfx") !== "off"; } catch (e) { return true; } }
+function sfx(kind) {
+  if (!sfxOn()) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime;
+    const seq = kind === "ok" ? [[660, 0], [990, .08]] : kind === "no" ? [[196, 0], [147, .1]] : [[523, 0], [659, .1], [784, .2], [1047, .3]];
+    seq.forEach(([f, at]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = kind === "no" ? "square" : "triangle"; o.frequency.value = f;
+      const v = kind === "no" ? .05 : .16;
+      g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(v, t + at + .015); g.gain.exponentialRampToValueAtTime(.0001, t + at + (kind === "win" ? .35 : .2));
+      o.connect(g); g.connect(actx.destination); o.start(t + at); o.stop(t + at + .4);
+    });
+  } catch (e) {}
+}
 // ---------- Audio and speech ----------
 let esVoice = null;
 function findVoice() { try { const vs = speechSynthesis.getVoices(); esVoice = vs.find(v => /^es[-_](MX|US|419)/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null; } catch (e) {} }
@@ -265,6 +286,7 @@ function grade(result) {
       o.queue.push(makeQ(q.item, q.type === "speak" ? "speak" : alt));
     }
   }
+  sfx(result.ok ? "ok" : "no"); if (!result.ok) { try { navigator.vibrate && navigator.vibrate(90); } catch (e) {} }
   renderOv();
 }
 function next() {
@@ -314,6 +336,7 @@ function finish() {
   o.final = {xp, acc, msg, pass};
   award(xp);
   saveSrs();
+  if (pass !== false && (acc >= 0.6 || o.kind === "duel")) sfx("win");
   renderOv();
 }
 
@@ -331,7 +354,7 @@ function renderMain() {
   renderTop();
   const m = $("#main");
   m.className = "v-" + S.tab;
-  if (!S.loaded) { m.innerHTML = `<div class="empty"><p>${S.timedOut ? "Your saved progress can't be reached yet. It will load when the connection comes back." : "Loading your progress..."}</p></div>`; return; }
+  if (!S.loaded) { m.innerHTML = `<div class="empty">${S.timedOut ? "" : `<div class="spin"></div>`}<p>${S.timedOut ? "Your saved progress can't be reached yet. It will load when the connection comes back." : "Loading your progress..."}</p></div>`; return; }
   if (!S.mine) { if (!S.ov) openWelcome(); m.innerHTML = ""; return; }
   m.innerHTML = S.tab === "learn" ? viewLearn() : S.tab === "duel" ? viewDuel() : S.tab === "practice" ? viewPractice() : viewMe();
 }
@@ -372,18 +395,22 @@ function viewDuel() {
   const myD = (me.duel || {})[t];
   const r = rs[0];
   h += `<section class="card duelcard"><p class="eyebrow">Daily duel · ${new Date().toLocaleDateString(undefined, {weekday: "long", month: "short", day: "numeric"})}</p><h2>Same 10 questions. Fastest correct wins.</h2>`;
+  if (r) h += `<div class="vshead"><span class="avs" style="background:${esc(me.color)}">${esc(myName().slice(0, 1).toUpperCase())}</span><b>VS</b><span class="avs" style="background:${esc(r.d.color || "#1f6fd1")}">${esc(nameOf(r.id, r.d).slice(0, 1).toUpperCase())}</span></div>`;
   if (!myD) h += `<p>One try a day. Speed adds bonus points. ${r ? esc(nameOf(r.id, r.d)) + ((r.d.duel || {})[t] ? " has already played. Their score shows after you play." : " hasn't played yet.") : ""}</p><button class="btn gold big" data-act="duel">Start today's duel</button>`;
   else {
     h += `<div class="scores"><div style="--c:${esc(me.color)}"><small>${esc(myName())}</small><b>${myD.s.toLocaleString()}</b><span>${myD.c}/10 · ${myD.t}s</span></div>`;
     if (r) { const rd = (r.d.duel || {})[t]; h += `<div style="--c:${esc(r.d.color || "#1f6fd1")}"><small>${esc(nameOf(r.id, r.d))}</small><b>${rd ? rd.s.toLocaleString() : "..."}</b><span>${rd ? rd.c + "/10 · " + rd.t + "s" : "hasn't played yet"}</span></div>`; }
     h += `</div>`;
+    { const now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0); const mins = Math.max(1, Math.round((mid - now) / 60000)); h += `<p class="next">Next duel in ${Math.floor(mins / 60)}h ${mins % 60}m</p>`; }
     if (r && (r.d.duel || {})[t]) { const rd = r.d.duel[t]; h += `<p class="verdict">${myD.s === rd.s ? "Dead heat today." : myD.s > rd.s ? "You won today's duel." : esc(nameOf(r.id, r.d)) + " won today's duel."}</p>`; }
   }
   h += `</section>`;
   if (r && r.d.taunt && Date.now() - r.d.taunt.at < 2 * 864e5) h += `<div class="card taunt"><small>${esc(nameOf(r.id, r.d))} says</small><p>“${esc(r.d.taunt.text)}”</p></div>`;
   const all = [{id: S.me, d: me}, ...rs];
+  const topW = Math.max(0, ...all.map(p => weekXp(p.d)));
+  const crown = `<svg class="crown" viewBox="0 0 24 24" aria-label="Leader this week"><path fill="#f1b400" d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"/></svg>`;
   h += `<section class="card"><h3>Scoreboard</h3><table class="board"><thead><tr><th></th><th>Today</th><th>Week</th><th>Streak</th><th>Units</th></tr></thead><tbody>`;
-  all.slice().sort((a, b) => weekXp(b.d) - weekXp(a.d)).forEach(p => { h += `<tr><td class="name"><i style="background:${esc(p.d.color || "#1f6fd1")}"></i>${esc(nameOf(p.id, p.d))}${p.id === S.me ? " (you)" : ""}</td><td>${todayXp(p.d)}</td><td>${weekXp(p.d)}</td><td>${streakOf(p.d)}</td><td>${doneCount(p.d)}</td></tr>`; });
+  all.slice().sort((a, b) => weekXp(b.d) - weekXp(a.d)).forEach(p => { h += `<tr><td class="name"><i style="background:${esc(p.d.color || "#1f6fd1")}"></i>${esc(nameOf(p.id, p.d))}${p.id === S.me ? " (you)" : ""}${topW > 0 && weekXp(p.d) === topW ? crown : ""}</td><td>${todayXp(p.d)}</td><td>${weekXp(p.d)}</td><td>${streakOf(p.d)}</td><td>${doneCount(p.d)}</td></tr>`; });
   h += `</tbody></table>`;
   if (r) { const [w, l] = duelWins(me, r.d); h += `<p class="small">Duel record vs ${esc(nameOf(r.id, r.d))}: <b>${w} won</b>, ${l} lost. Total XP: you ${me.xp || 0}, ${esc(nameOf(r.id, r.d))} ${r.d.xp || 0}.</p>`; }
   h += `</section>`;
@@ -411,6 +438,7 @@ function viewMe() {
   const d = S.mine;
   let h = `<section class="card me"><div class="av" style="background:${esc(d.color)}">${esc(myName().slice(0, 1).toUpperCase())}</div><div><h2>${esc(myName())}</h2><p>${d.xp || 0} XP · ${doneCount(d)} of ${UNITS.length} units · level ${levelOf(d)}</p></div></section>`;
   h += `<button class="card tile" data-act="edit"><b>Name, color and daily goal</b><p>Goal: ${d.goal || 50} XP a day</p></button>`;
+  h += `<button class="card tile" data-act="sfx"><b>Sound effects: ${sfxOn() ? "on" : "off"}</b><p>Tap to turn ${sfxOn() ? "off" : "on"} the dings for right and wrong answers.</p></button>`;
   h += `<button class="card tile" data-act="placement"><b>Placement test</b><p>Skip ahead past everything you already know.</p></button>`;
   h += `<section class="card"><h3>Playing with your partner</h3><p>Each of you signs in with your own username and password, so progress is kept per person. Send your partner this site's address and their login. Anyone can change their own password here.</p>${S.local ? "" : `<div class="row"><button class="btn ghost" data-act="pw">Change password</button><button class="btn ghost" data-act="signout">Sign out</button></div><p class="small">Signed in as ${esc(S.login || "")}</p>`}</section>`;
   h += `<section class="card"><h3>How this course works</h3><p class="small">Built on what research shows works best: active recall (you produce answers, not just recognize them), spaced repetition (words come back right before you'd forget them), mixing old and new material, instant feedback, and practice in all four skills: listening, speaking, reading and writing. 48 units take you from zero to college level (CEFR A1 to C1). Anything you already know, you can test out of.</p></section>`;
@@ -469,7 +497,9 @@ function viewSession() {
     const f = o.final, r = rivals()[0];
     let extra = "";
     if (r && !S.local) { const a = todayXp(S.mine), b = todayXp(r.d); extra = `<p class="small">${a === b ? "You and " + esc(nameOf(r.id, r.d)) + " are tied today." : a > b ? "You're " + (a - b) + " XP ahead of " + esc(nameOf(r.id, r.d)) + " today." : esc(nameOf(r.id, r.d)) + " is " + (b - a) + " XP ahead of you today. Go again?"}</p>`; }
-    return `<div class="sess done"><div class="qbody center"><p class="eyebrow">${esc(o.title)}</p><h2>${f.pass === false ? "Not this time" : o.kind === "duel" ? o.score.toLocaleString() + " points" : "¡Muy bien!"}</h2><div class="stats"><div><b>+${f.xp}</b><small>XP</small></div><div><b>${Math.round(f.acc * 100)}%</b><small>first try</small></div><div><b>${o.best}</b><small>best combo</small></div></div><p>${esc(f.msg)}</p>${extra}</div><div class="sfoot"><button class="btn gold big" data-act="close">Continue</button></div></div>`;
+    const party = f.pass !== false && (f.acc >= 0.6 || o.kind === "duel");
+    const conf = party ? `<div class="confetti" aria-hidden="true">${Array.from({length: 36}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.12}s;--r:${(i * 53) % 360}deg;--c:${["#c8102e", "#f1b400", "#1e9e5a", "#1f6fd1", "#ef7d10"][i % 5]}"></i>`).join("")}</div>` : "";
+    return `<div class="sess done">${conf}<div class="qbody center"><p class="eyebrow">${esc(o.title)}</p><h2>${f.pass === false ? "Not this time" : o.kind === "duel" ? o.score.toLocaleString() + " points" : "¡Muy bien!"}</h2><div class="stats"><div><b>+${f.xp}</b><small>XP</small></div><div><b>${Math.round(f.acc * 100)}%</b><small>first try</small></div><div><b>${o.best}</b><small>best combo</small></div></div><p>${esc(f.msg)}</p>${extra}</div><div class="sfoot"><button class="btn gold big" data-act="close">Continue</button></div></div>`;
   }
   const q = curQ(), fb = o.state === "fb";
   const pct = Math.min(100, o.idx / Math.max(o.total, o.queue.length) * 100);
@@ -610,6 +640,7 @@ document.addEventListener("click", e => {
   if (a === "talkk") { o.talk.k = +v; o.talk.msgs = []; return renderOv(); }
   if (a === "talkmic") { const st = o.talk; if (st.listening) return; st.listening = true; renderOv(); listen(alts => { st.listening = false; const inp = $("#tin"); renderOv(); const i2 = $("#tin"); if (i2) i2.value = alts[0]; }, why => { st.listening = false; renderOv(); if (why === "unavailable") toast("Voice input isn't available here. Type instead."); }); return; }
   if (a === "edit") return openEdit();
+  if (a === "sfx") { try { localStorage.setItem("pique-sfx", sfxOn() ? "off" : "on"); } catch (e) {} if (sfxOn()) sfx("ok"); return renderMain(); }
   if (a === "taunt") return openTaunt();
   if (a === "tauntpick") { const t = $("#tt"); if (t) t.value = v; return; }
   if (a === "readans") { o.read.ans[b.dataset.k] = v; return renderOv(); }
@@ -699,6 +730,7 @@ async function fetchAll() {
   const map = {};
   (p.data || []).forEach(row => { if (row && row.id && row.data) map[row.id] = row.data; });
   if (pending && S.mine) map[S.me] = S.mine;
+  try { localStorage.setItem("pique-cache-" + S.me, JSON.stringify({players: map, srs: (r && r.data && r.data.items) || S.srs})); } catch (e) {}
   S.players = map;
   if (map[S.me] && !pending) S.mine = map[S.me];
   if (r && !r.error && r.data && !pending) S.srs = r.data.items || {};
@@ -708,7 +740,13 @@ let liveOn = false;
 async function startOnline(session) {
   S.me = session.user.id;
   S.login = (session.user.email || "").replace("@" + emailDomain(), "");
-  try { await fetchAll(); } catch (e) { S.timedOut = true; renderMain(); toast("Couldn't load scores. Check your connection."); return; }
+  try { await fetchAll(); }
+  catch (e) {
+    let c = null; try { c = JSON.parse(localStorage.getItem("pique-cache-" + S.me) || "null"); } catch (x) {}
+    if (!c) { S.timedOut = true; renderMain(); toast("Couldn't load scores. Trying again soon."); setTimeout(() => startOnline(session), 15000); return; }
+    S.players = c.players || {}; S.mine = S.players[S.me] || null; S.srs = c.srs || {};
+    toast("You're offline. Showing your last saved progress.");
+  }
   S.loaded = true;
   if (S.ov && S.ov.login) { S.ov = null; $("#ov").hidden = true; $("#ov").innerHTML = ""; document.body.classList.remove("lock"); }
   renderMain();
@@ -728,12 +766,12 @@ async function startOnline(session) {
 }
 async function boot() {
   if (!cfgReady()) { bootLocal(); toast("Online setup isn't finished, so progress stays on this device."); return; }
-  $("#main").innerHTML = `<div class="empty"><p>Loading...</p></div>`;
+  $("#main").innerHTML = `<div class="empty"><div class="spin"></div><p>Loading your progress...</p></div>`;
   S.sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {auth: {persistSession: true, autoRefreshToken: true}});
   let session = null;
   try { const {data} = await S.sb.auth.getSession(); session = data && data.session; } catch (e) {}
   if (session) startOnline(session);
-  else { $("#main").innerHTML = ""; openLogin(); }
+  else { $("#main").innerHTML = `<div class="splash"><img src="icons/icon-192.png" alt="" width="96" height="96"><h1>Pique</h1><p>Spanish for two, from hola to college level.</p></div>`; openLogin(); }
 }
 document.addEventListener("submit", async e => {
   const f = e.target, a = f.dataset.act;
@@ -765,4 +803,6 @@ document.addEventListener("click", async e => {
   location.reload();
 }, true);
 boot();
+
+if ("serviceWorker" in navigator && location.protocol === "https:") { window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }); }
 }
