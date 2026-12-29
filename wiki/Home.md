@@ -9,6 +9,7 @@ Pique is a two-player Spanish course that takes you from zero to college level (
 - [The levels, A1 to C1](Levels.md): what each level means
 - [Duel, XP, streaks and the crown](Duel-and-scoring.md): how competing works
 - [Review and practice](Review-and-practice.md): spaced review, speaking, listening, reading, writing
+- [Learning tools](Tools.md): mistakes notebook, flashcards, speed round, verb tables and drill, word bank, grammar and pronunciation guides, tap to translate, stats, badges, reminders, nudges
 - [Themes and sounds](Themes-and-sounds.md)
 - [Installing on a phone or computer](Installing.md)
 

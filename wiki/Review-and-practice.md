@@ -13,7 +13,7 @@ Tap the microphone and say the phrase. Pique counts it right if about three quar
 Hear a word in Spanish and type it. Accents count, and there is a row of buttons for á é í ó ú ñ ü ¿ ¡. The turtle button replays slowly. Audio uses your device's built-in Spanish voice.
 
 ## Reading
-One story per level with three questions. Tap **Listen** to hear it read aloud.
+One story per level with three questions. Tap **Listen** to hear it read aloud, and tap any word to translate it.
 
 ## Writing
 Three prompts per level. Write a few sentences, then check your verb endings, gender agreement and accents yourself.
@@ -23,3 +23,5 @@ Answers ignore capitals and punctuation. A missing accent still counts but earns
 
 ## Keyboard shortcuts (computer)
 1 to 4 picks an answer. Enter checks and continues. Space starts speaking. In sentence building, 1 to 9 picks a word and Backspace removes the last one. Ctrl+Space replays audio. Esc closes or quits.
+
+More tools (mistakes notebook, flashcards, speed round, verb drill, word bank and guides) are on [Learning tools](Tools.md).

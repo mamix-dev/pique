@@ -11,13 +11,13 @@ Your course map.
 - **Test out** beside each level jumps you past the whole level. See [Placement and test-outs](Placement-and-test-outs.md).
 
 ## Duel
-The daily head-to-head. Today's duel, both scores once you've both played, a countdown to tomorrow's duel, your rival's trash talk, the scoreboard (today, week, streak, units cleared), a 14-day XP chart and your duel record. See [Duel, XP, streaks and the crown](Duel-and-scoring.md).
+The daily head-to-head. Today's duel, both scores once you've both played, a countdown to tomorrow's duel, your rival's trash talk, the scoreboard (today, week, streak, units cleared), a 14-day XP chart, your duel record, speed round records, and a Nudge button when your rival hasn't practiced today. See [Duel, XP, streaks and the crown](Duel-and-scoring.md).
 
 ## Practice
-Skill workouts outside the lessons: spaced review, speaking, listening and spelling, reading, writing, and a shortcut to Media. See [Review and practice](Review-and-practice.md).
+Two sections. **Practice**: spaced review, mistakes notebook, flashcards, speed round, verb drill, speaking, listening and spelling, reading and writing. **Reference**: word bank, verb tables, grammar guide, pronunciation guide and Media. See [Review and practice](Review-and-practice.md) and [Learning tools](Tools.md).
 
 ## Media
 Outside podcasts, YouTube channels, shows, books, music and news picked for each level. It opens on your current level; tap A1 to C1 to browse the others. Links go to each source's own site. Shows on Netflix and other services depend on your country.
 
 ## Me
-Your profile and settings: name, color and goal, theme, sound effects, placement test, change password, sign out, and how the course works.
+Your profile and settings: name, color and goal, stats, badges, daily reminder, theme, sound effects, placement test, change password, sign out, and how the course works.

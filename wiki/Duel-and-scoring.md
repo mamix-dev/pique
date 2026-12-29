@@ -20,12 +20,17 @@
 | Answer a duel question right | 10 |
 | Finish a reading | 10 + 10 per correct answer |
 | Write in Writing practice | 10 + 1 per 3 words, up to 40 |
+| Finish a verb drill or mistakes session | +10 |
+| Flashcards | 3 per card (1 for Again) |
 
 ## Streaks
 Earn any XP on a day and your streak grows by one. Miss a whole day and it goes back to zero. The flame at the top shows your streak.
 
 ## Scoreboard and crown
 The Duel tab ranks you both by **XP over the last 7 days**. Whoever has the most wears the gold crown. It also shows today's XP, streak, units cleared, a 14-day chart and your all-time duel record (days won and lost).
+
+## Speed round records
+The Duel tab shows both players' best speed round. Beat your rival's number to take the record.
 
 ## Trash talk
 Duel tab > **Send some trash talk**. Pick a ready-made line or write your own (up to 80 characters). Your rival sees it on their Duel tab for two days.

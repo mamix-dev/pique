@@ -90,13 +90,19 @@ function mergePlayer(base, extra) {
   if (!m.color && x.color) m.color = x.color;
   if (!m.goal && x.goal) m.goal = x.goal;
   if (!m.theme && x.theme) m.theme = x.theme;
+  m.bestStreak = Math.max(m.bestStreak || 0, x.bestStreak || 0);
+  if (x.best) { m.best = m.best || {}; Object.entries(x.best).forEach(([k, v]) => { m.best[k] = Math.max(m.best[k] || 0, v || 0); }); }
+  if (x.stats) { m.stats = m.stats || {ans: 0, right: 0}; m.stats.ans = Math.max(m.stats.ans || 0, x.stats.ans || 0); m.stats.right = Math.max(m.stats.right || 0, x.stats.right || 0); }
   if (x.taunt && (!m.taunt || x.taunt.at > m.taunt.at)) m.taunt = x.taunt;
   m.joined = Math.min(m.joined || Date.now(), x.joined || Date.now());
   return m;
 }
 function mergeSrs(base, extra) {
   const m = Object.assign({}, base || {});
-  Object.entries(extra || {}).forEach(([id, v]) => { const b = m[id]; if (!b || (v && v[0] > b[0])) m[id] = v; });
+  Object.entries(extra || {}).forEach(([id, v]) => {
+    if (id === "_x") { const bx = m._x || {}, ex = v || {}; m._x = {fav: [...new Set([...(bx.fav || []), ...(ex.fav || [])])], m: Object.assign({}, ex.m || {}, bx.m || {}), cards: [...(bx.cards || [])]}; (ex.cards || []).forEach(c => { if (c && !m._x.cards.some(y => y.id === c.id)) m._x.cards.push(c); }); return; }
+    const b = m[id]; if (!b || (Array.isArray(v) && Array.isArray(b) && v[0] > b[0])) m[id] = v;
+  });
   return m;
 }
 async function importLocal() {
@@ -154,6 +160,7 @@ function award(xp) {
     d.xp = (d.xp || 0) + xp;
     d.days = d.days || {}; d.days[t] = (d.days[t] || 0) + xp;
     if (d.last !== t) { d.streak = d.last === keyAgo(1) ? (d.streak || 0) + 1 : 1; d.last = t; }
+    d.bestStreak = Math.max(d.bestStreak || 0, d.streak || 0);
   });
 }
 
@@ -317,15 +324,17 @@ function grade(result) {
     o.first[q.item.id] = result.ok;
     o.answered++;
     if (result.ok) o.right++;
-    if (!["test", "leveltest", "placement", "duel"].includes(o.kind)) {
+    if (!o.noSrs && o.kind !== "placement") noteMistake(q.item.id, result.ok);
+    if (o.noSrs) {}
+    else if (!["test", "leveltest", "placement", "duel"].includes(o.kind)) {
       const cur = S.srs[q.item.id] || [0, 0];
       if (result.ok) { const b = Math.min((cur[0] || 0) + 1, 6); S.srs[q.item.id] = [b, dnum() + INT[b]]; }
       else S.srs[q.item.id] = [0, dnum()];
-    } else if (result.ok && o.kind !== "duel") { const cur = S.srs[q.item.id] || [0, 0]; const b = Math.max(cur[0] || 0, 3); S.srs[q.item.id] = [b, dnum() + INT[b]]; }
+    } else if (result.ok && o.kind !== "duel" && !o.noSrs) { const cur = S.srs[q.item.id] || [0, 0]; const b = Math.max(cur[0] || 0, 3); S.srs[q.item.id] = [b, dnum() + INT[b]]; }
   }
   if (result.ok) {
     o.combo++; o.best = Math.max(o.best, o.combo);
-    const prod = ["type", "dictado", "clozeType", "build", "speak", "translate"].includes(q.type);
+    const prod = ["type", "dictado", "clozeType", "build", "speak", "translate", "conj"].includes(q.type);
     let g = firstTime ? (prod ? 15 : 10) : 4;
     if (result.near) g = Math.round(g * 0.7);
     if (o.combo >= 5 && firstTime) g += 5;
@@ -333,7 +342,7 @@ function grade(result) {
     o.xp += g; result.gain = g;
   } else {
     o.combo = 0;
-    if (["lesson", "review", "drill"].includes(o.kind)) {
+    if (["lesson", "review", "drill", "mist"].includes(o.kind)) {
       const alt = q.item.kind === "v" ? (q.type === "mcR" ? "mcP" : "mcR") : "cloze";
       o.queue.push(makeQ(q.item, q.type === "speak" ? "speak" : alt));
     }
@@ -384,8 +393,17 @@ function finish() {
     const secs = Math.round((Date.now() - o.t0) / 1000);
     saveMe(d => { d.duel = d.duel || {}; d.duel[dkey()] = {s: o.score, c: o.right, t: secs}; });
     msg = "Duel score: " + o.score.toLocaleString() + ".";
+  } else if (o.kind === "speed") {
+    const prev = (S.mine.best && S.mine.best.speed) || 0;
+    saveMe(d => { d.best = d.best || {}; d.best.speed = Math.max(d.best.speed || 0, o.right); });
+    const r0 = rivals()[0], rb = r0 && r0.d.best && r0.d.best.speed;
+    msg = o.right > prev ? "New personal best: " + o.right + " right in 60 seconds!" : "You got " + o.right + " right. Your best is " + prev + ".";
+    if (rb) msg += " " + nameOf(r0.id, r0.d) + "'s best is " + rb + ".";
+  } else if (o.kind === "conj") { xp += 10; msg = "Verb forms stick with practice. Open Verb tables any time to check a form.";
+  } else if (o.kind === "mist") { xp += 10; const left = mistakeItems().length; msg = left ? left + " mistakes left in your notebook. Each clears after two right answers in a row." : "Notebook cleared. ¡Perfecto!";
   } else if (o.kind === "review" || o.kind === "drill") { xp += 10; msg = "Nice work. Reviewed words come back right before you'd forget them."; }
   o.final = {xp, acc, msg, pass};
+  if (o.answered && S.mine) saveMe(d => { d.stats = d.stats || {ans: 0, right: 0}; d.stats.ans = (d.stats.ans || 0) + o.answered; d.stats.right = (d.stats.right || 0) + o.right; });
   award(xp);
   saveSrs();
   if (pass !== false && (acc >= 0.6 || o.kind === "duel")) sfx("win");
@@ -409,7 +427,8 @@ function renderMain() {
   m.className = "v-" + S.tab;
   if (!S.loaded) { m.innerHTML = `<div class="empty">${S.timedOut ? "" : `<div class="spin"></div>`}<p>${S.timedOut ? "Your saved progress can't be reached yet. It will load when the connection comes back." : "Loading your progress..."}</p></div>`; return; }
   if (!S.mine) { if (!S.ov) openWelcome(); m.innerHTML = ""; return; }
-  m.innerHTML = S.tab === "learn" ? viewLearn() : S.tab === "duel" ? viewDuel() : S.tab === "practice" ? viewPractice() : S.tab === "media" ? viewMedia() : viewMe();
+  if (!S.ov) setTimeout(checkNewBadges, 400);
+  m.innerHTML = S.tab === "learn" ? viewLearn() : S.tab === "duel" ? viewDuel() : S.tab === "practice" ? viewPracticeHub() : S.tab === "media" ? viewMedia() : viewMe();
 }
 function rivalStrip() {
   const r = rivals()[0];
@@ -473,7 +492,11 @@ function viewDuel() {
   let mx = 1; for (let i = 0; i < 14; i++) pl.forEach(p => mx = Math.max(mx, (p.d.days || {})[keyAgo(i)] || 0));
   for (let i = 13; i >= 0; i--) { const k = keyAgo(i); h += `<div class="col" title="${k}">${pl.map(p => `<i style="height:${((p.d.days || {})[k] || 0) / mx * 100}%;background:${esc(p.d.color || "#1f6fd1")}"></i>`).join("")}<small>${new Date(k + "T12:00").toLocaleDateString(undefined, {weekday: "narrow"})}</small></div>`; }
   h += `</div><div class="legend">${pl.map(p => `<span><i style="background:${esc(p.d.color || "#1f6fd1")}"></i>${esc(nameOf(p.id, p.d))}</span>`).join("")}</div></section>`;
-  h += `<button class="btn ghost wide" data-act="taunt">Send some trash talk</button>`;
+  if (r) { const a = (me.best && me.best.speed) || 0, b = (r.d.best && r.d.best.speed) || 0; h += `<section class="card"><h3>Speed round records</h3><p>You: <b>${a}</b> · ${esc(nameOf(r.id, r.d))}: <b>${b}</b>. ${a === b ? "Dead even." : a > b ? "You hold the record." : "Beat " + b + " to take the record."}</p><button class="btn" data-act="speed">Play a speed round</button></section>`; }
+  h += `<div class="row">`;
+  h += `<button class="btn ghost" data-act="taunt">Send some trash talk</button>`;
+  if (r && !todayXp(r.d)) h += `<button class="btn ghost" data-act="nudge">Nudge ${esc(nameOf(r.id, r.d))}</button>`;
+  h += `</div>`;
   return h;
 }
 function viewPractice() {
@@ -494,6 +517,7 @@ function viewMe() {
   let h = `<section class="card me"><div class="av" style="background:${esc(d.color)}">${esc(myName().slice(0, 1).toUpperCase())}</div><div><h2>${esc(myName())}</h2><p>${d.xp || 0} XP · ${doneCount(d)} of ${UNITS.length} units · level ${levelOf(d)}</p></div></section>`;
   h += `<button class="card tile" data-act="edit"><b>Name, color and daily goal</b><p>Goal: ${d.goal || 50} XP a day</p></button>`;
   { const T = window.PIQUE_THEMES || [], cur = T.find(t => t.id === (d.theme || S.themeOn || "pique")) || T[0]; if (cur) h += `<button class="card tile" data-act="themes"><b>Theme: ${esc(cur.name)}</b><p>${T.length} color themes, from bright to dark. Yours only, your rival keeps theirs.</p></button>`; }
+  { const bn = badgesOf(d).filter(b => b.on).length; h += `<button class="card tile" data-act="stats"><b>Stats</b><p>${d.xp || 0} XP, ${srsCount(1)} words learned, best streak ${bestStreakOf(d)}.</p></button><button class="card tile" data-act="badges"><b>Badges</b><p>${bn} of ${BADGES.length} earned.</p></button><button class="card tile" data-act="reminder"><b>Daily reminder</b><p>Add a repeating reminder to your phone's calendar.</p></button>`; }
   h += `<button class="card tile" data-act="sfx"><b>Sound effects: ${sfxOn() ? "on" : "off"}</b><p>Tap to turn ${sfxOn() ? "off" : "on"} the dings for right and wrong answers.</p></button>`;
   h += `<button class="card tile" data-act="placement"><b>Placement test</b><p>Skip ahead past everything you already know.</p></button>`;
   h += `<section class="card"><h3>Playing with your partner</h3><p>Each of you signs in with your own username and password, so progress is kept per person. Send your partner this site's address and their login. Anyone can change their own password here.</p>${S.local ? "" : `<div class="row"><button class="btn ghost" data-act="pw">Change password</button><button class="btn ghost" data-act="signout">Sign out</button></div><p class="small">Signed in as ${esc(S.login || "")}</p>`}</section>`;
@@ -532,6 +556,7 @@ function qPrompt(q) {
     case "cloze": case "clozeType": return `<p class="ql">Fill in the blank</p><div class="big cloze">${esc(i.tpl).replace("___", `<u>${q.type === "cloze" && S.ov.state === "fb" ? esc(i.ans) : "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"}</u>`)}</div><p class="hint">${esc(i.en)}</p>`;
     case "build": return `<p class="ql">Build this sentence in Spanish</p><div class="big"><span>${esc(i.en)}</span></div>`;
     case "translate": return `<p class="ql">Translate into Spanish</p><div class="big"><span>${esc(i.en)}</span></div>`;
+    case "conj": return `<p class="ql">Conjugate</p><div class="big"><span lang="es">${esc(i.verb)}</span></div><p class="hint"><b>${esc(i.person)}</b> · ${esc(i.tense.name)} · ${esc(i.en)}</p>`;
     case "speak": { const showEs = i.lv <= 3 || i.kind === "v"; return `<p class="ql">Say it out loud in Spanish</p><div class="big">${showEs ? play.split("</button>")[0] + "</button>" : ""}<span>${esc(showEs ? i.es : i.en)}</span></div>${showEs ? `<p class="hint">${esc(i.en)}</p>` : `<details class="hint"><summary>Show a hint</summary>${esc(i.es.split(" ").slice(0, 2).join(" "))}...</details>`}`; }
   }
 }
@@ -555,7 +580,7 @@ function viewSession() {
     if (r && !S.local) { const a = todayXp(S.mine), b = todayXp(r.d); extra = `<p class="small">${a === b ? "You and " + esc(nameOf(r.id, r.d)) + " are tied today." : a > b ? "You're " + (a - b) + " XP ahead of " + esc(nameOf(r.id, r.d)) + " today." : esc(nameOf(r.id, r.d)) + " is " + (b - a) + " XP ahead of you today. Go again?"}</p>`; }
     const party = f.pass !== false && (f.acc >= 0.6 || o.kind === "duel");
     const conf = party ? `<div class="confetti" aria-hidden="true">${Array.from({length: 36}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.12}s;--r:${(i * 53) % 360}deg;--c:${["#c8102e", "#f1b400", "#1e9e5a", "#1f6fd1", "#ef7d10"][i % 5]}"></i>`).join("")}</div>` : "";
-    return `<div class="sess done">${conf}<div class="qbody center"><p class="eyebrow">${esc(o.title)}</p><h2>${f.pass === false ? "Not this time" : o.kind === "duel" ? o.score.toLocaleString() + " points" : "¡Muy bien!"}</h2><div class="stats"><div><b>+${f.xp}</b><small>XP</small></div><div><b>${Math.round(f.acc * 100)}%</b><small>first try</small></div><div><b>${o.best}</b><small>best combo</small></div></div><p>${esc(f.msg)}</p>${extra}</div><div class="sfoot"><button class="btn gold big" data-act="close">Continue</button></div></div>`;
+    return `<div class="sess done">${conf}<div class="qbody center"><p class="eyebrow">${esc(o.title)}</p><h2>${f.pass === false ? "Not this time" : o.kind === "duel" ? o.score.toLocaleString() + " points" : o.kind === "speed" ? o.right + " right" : "¡Muy bien!"}</h2><div class="stats"><div><b>+${f.xp}</b><small>XP</small></div><div><b>${Math.round(f.acc * 100)}%</b><small>first try</small></div><div><b>${o.best}</b><small>best combo</small></div></div><p>${esc(f.msg)}</p>${extra}</div><div class="sfoot"><button class="btn gold big" data-act="close">Continue</button></div></div>`;
   }
   const q = curQ(), fb = o.state === "fb";
   const pct = Math.min(100, o.idx / Math.max(o.total, o.queue.length) * 100);
@@ -566,9 +591,9 @@ function viewSession() {
   } else {
     const r = o.fb, i = q.item;
     const correct = q.choices ? q.answer : (q.type === "clozeType" ? i.es : q.type === "type" || q.type === "dictado" ? i.es : i.es);
-    foot = `<div class="fb ${r.ok ? "ok" : "no"}"><div><b>${r.ok ? (r.near ? "Almost. Watch the accents." : pick(["¡Correcto!", "¡Eso es!", "¡Perfecto!", "¡Genial!"])) + (r.gain ? ` <span class="gain">+${r.gain}</span>` : "") : "Correct answer:"}</b>${!r.ok || r.near ? `<p class="ans">${esc(correct)}</p>` : ""}${q.item.kind === "s" && q.type !== "cloze" ? `<p class="small">${esc(i.en)}</p>` : ""}${r.ok ? "" : (["type", "clozeType", "translate", "dictado", "build"].includes(q.type) ? `<button class="link" data-act="override">I was right, count it</button>` : "")}</div><button class="btn ${r.ok ? "green" : "red"} big" data-act="next" autofocus>Continue</button></div>`;
+    foot = `<div class="fb ${r.ok ? "ok" : "no"}"><div><b>${r.ok ? (r.near ? "Almost. Watch the accents." : pick(["¡Correcto!", "¡Eso es!", "¡Perfecto!", "¡Genial!"])) + (r.gain ? ` <span class="gain">+${r.gain}</span>` : "") : "Correct answer:"}</b>${!r.ok || r.near ? `<p class="ans">${esc(correct)}</p>` : ""}${q.item.kind === "s" && q.type !== "cloze" ? `<p class="small">${esc(i.en)}</p>` : ""}${r.ok ? "" : (["type", "clozeType", "translate", "dictado", "build", "conj"].includes(q.type) ? `<button class="link" data-act="override">I was right, count it</button>` : "")}</div><button class="btn ${r.ok ? "green" : "red"} big" data-act="next" autofocus>Continue</button></div>`;
   }
-  const timer = o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
+  const timer = o.kind === "speed" ? `<span class="pts">${Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000))}s · ${o.right} right</span>` : o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
   const kh = q.choices ? "Keys: 1 to 4 to answer, Enter to continue, Esc to quit" : q.type === "build" ? "Keys: 1 to 9 picks a word, Backspace removes, Enter checks" : q.type === "speak" ? "Keys: Space to speak, Enter to continue" : ["listen", "dictado"].includes(q.type) ? "Keys: Ctrl+Space replays, Enter checks" : "Keys: Enter checks, Enter again continues";
   return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}</div><div class="qbody">${qPrompt(q)}${qInput(q)}</div><div class="sfoot">${foot}</div></div>`;
 }
@@ -631,7 +656,7 @@ function levelPicker(cur, act) { return `<div class="seg lv">${LEVELS.map(L => `
 function openRead(lv) {
   lv = lv || levelOf(S.mine);
   const L = LEVELS[lv - 1], st = {lv, ans: {}, done: false};
-  const draw = () => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Reading · ${L.cefr}</p>${levelPicker(lv, "readlv")}<h2>${esc(L.read.title)}</h2><div class="passage"><button class="btn ghost" data-act="say" data-v="${esc(L.read.es)}">▶ Listen</button><button class="btn ghost" data-act="sayslow" data-v="${esc(L.read.es)}">Slow</button><p lang="es">${esc(L.read.es)}</p></div>${L.read.q.map((q, k) => { const opts = st["o" + k] || (st["o" + k] = shuffle([q[1], ...q[2]])); return `<div class="rq"><b>${k + 1}. ${esc(q[0])}</b>${opts.map(o => { const a = st.ans[k]; const cls = a === undefined ? "" : o === q[1] ? "right" : o === a ? "wrong" : ""; return `<button class="choice ${cls}" data-act="readans" data-k="${k}" data-v="${esc(o)}" ${a !== undefined ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`; }).join("")}${Object.keys(st.ans).length === L.read.q.length && !st.done ? `<button class="btn gold big" data-act="readdone">Collect XP</button>` : ""}</div>`;
+  const draw = () => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Reading · ${L.cefr}</p>${levelPicker(lv, "readlv")}<h2>${esc(L.read.title)}</h2><div class="passage"><button class="btn ghost" data-act="say" data-v="${esc(L.read.es)}">▶ Listen</button><button class="btn ghost" data-act="sayslow" data-v="${esc(L.read.es)}">Slow</button><p lang="es" class="tap">${tapText(L.read.es)}</p><div id="gloss" class="gloss" hidden></div><p class="small">Tap any word to see what it means.</p></div>${L.read.q.map((q, k) => { const opts = st["o" + k] || (st["o" + k] = shuffle([q[1], ...q[2]])); return `<div class="rq"><b>${k + 1}. ${esc(q[0])}</b>${opts.map(o => { const a = st.ans[k]; const cls = a === undefined ? "" : o === q[1] ? "right" : o === a ? "wrong" : ""; return `<button class="choice ${cls}" data-act="readans" data-k="${k}" data-v="${esc(o)}" ${a !== undefined ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`; }).join("")}${Object.keys(st.ans).length === L.read.q.length && !st.done ? `<button class="btn gold big" data-act="readdone">Collect XP</button>` : ""}</div>`;
   openSimple(draw, {read: st, L});
 }
 function openWrite(lv, k) {
@@ -783,6 +808,289 @@ document.addEventListener("keydown", e => {
   else if (o.state === "fb" && e.key === "Enter") { e.preventDefault(); next(); }
   else if (o.state === "ask" && e.key === "Enter" && curQ().type === "build") { const c = document.querySelector("[data-act=check]"); if (c) c.click(); }
 });
+
+// ---------- Extras: word bank, verbs, flashcards, mistakes, speed round, reference, stats, badges ----------
+function X() { // private extras stored inside the srs row (key "_x"), never touches review entries
+  if (!S.srs._x || typeof S.srs._x !== "object" || Array.isArray(S.srs._x)) S.srs._x = {};
+  const x = S.srs._x; x.fav = Array.isArray(x.fav) ? x.fav : []; x.m = x.m && typeof x.m === "object" ? x.m : {}; x.cards = Array.isArray(x.cards) ? x.cards : [];
+  return x;
+}
+function isFav(id) { return X().fav.includes(id); }
+function toggleFav(id) { const x = X(); const i = x.fav.indexOf(id); if (i >= 0) x.fav.splice(i, 1); else { x.fav.push(id); if (x.fav.length > 500) x.fav.shift(); } saveSrs(); }
+function noteMistake(id, ok) {
+  if (!ITEM[id]) return;
+  const m = X().m, cur = m[id];
+  if (!ok) m[id] = [((cur && cur[0]) || 0) + 1, 0, dnum()];
+  else if (cur) { cur[1] = (cur[1] || 0) + 1; if (cur[1] >= 2) delete m[id]; }
+  const ks = Object.keys(m); if (ks.length > 400) { ks.sort((a, b) => m[a][2] - m[b][2]).slice(0, ks.length - 400).forEach(k => delete m[k]); }
+}
+function mistakeItems() { const m = X().m; return Object.keys(m).filter(id => ITEM[id]).sort((a, b) => m[b][0] - m[a][0]).map(id => ITEM[id]); }
+function strength(id) { const v = S.srs[id]; return v && Array.isArray(v) ? v[0] : -1; }
+function dots(id) { const b = strength(id); return `<span class="dots" title="${b < 0 ? "Not seen yet" : "Strength " + b + " of 6"}">${[1, 2, 3, 4, 5, 6].map(i => `<i class="${b >= i ? "on" : ""}"></i>`).join("")}</span>`; }
+
+// ---------- Practice hub ----------
+function viewPracticeHub() {
+  const due = dueItems().length, mis = mistakeItems().length, lv = levelOf(S.mine), L = LEVELS[lv - 1], d = S.mine;
+  const best = (d.best && d.best.speed) || 0;
+  const t = (a, title, p, extra = "") => `<button class="card tile" data-act="${a}"><b>${esc(title)}${extra}</b><p>${esc(p)}</p></button>`;
+  let h = `<h2 class="sect">Practice</h2>`;
+  h += t("review", "Spaced review", due ? due + " words are due. Reviewing right before you forget locks them in." : "All caught up. Extra review drills your weakest words.", due ? ` <span class="pill">${due}</span>` : "");
+  h += t("mistakes", "Mistakes notebook", mis ? mis + " words you've missed. Get each right twice in a row to clear it." : "Every word you miss lands here so you can fix it.", mis ? ` <span class="pill">${mis}</span>` : "");
+  h += t("cards", "Flashcards", "Flip cards for due words, favorites, mistakes, any unit or your own words.");
+  h += t("speed", "Speed round", "60 seconds, as many right as you can. " + (best ? "Your best: " + best + "." : "Set your first record."));
+  h += t("verbdrill", "Verb drill", "Type the right form: tener, nosotros, preterite. Tenses unlock with your level.");
+  h += t("speakdrill", "Speaking", speakOK() ? "Say words and sentences out loud. Your phone checks your pronunciation." : "Say it out loud, then compare. Voice checking works in Chrome, Edge or Safari.");
+  h += t("listendrill", "Listening and spelling", audioOK() ? "Hear a word, then type it. Accents count." : "Audio isn't available on this device.");
+  h += t("read", "Reading: " + L.read.title, "A short story at your level. Tap any word to translate it.");
+  h += t("write", "Writing", "Write a few sentences on a prompt, read them aloud, then check verbs, agreement and accents.");
+  h += `<h2 class="sect">Reference</h2>`;
+  h += t("dict", "Word bank", ITEMS.filter(i => i.kind === "v").length + " words and " + ITEMS.filter(i => i.kind === "s").length + " sentences. Search, star favorites, add your own.");
+  h += t("verbs", "Verb tables", window.PIQUE_VERBS ? PIQUE_VERBS.list.length + " key verbs in 7 tenses, with the irregulars spelled out." : "Verb tables");
+  h += t("grammar", "Grammar guide", "Every grammar tip from the course in one searchable place.");
+  h += t("pron", "Pronunciation guide", "How every Spanish letter sounds, where the stress goes, with audio.");
+  h += t("media", "Watch, listen, read", "Podcasts, shows, books and music picked for your level.");
+  return h;
+}
+
+// ---------- Word bank ----------
+function cardItems() { return X().cards.map(c => ({id: c.id, es: c.es, en: c.en, kind: "my", custom: c})); }
+function openDict(state) {
+  const st = state || {q: "", f: "all"};
+  const draw = () => {
+    const q = strip(st.q || "");
+    let list = st.f === "my" ? cardItems() : st.f === "fav" ? ITEMS.filter(i => isFav(i.id)) : st.f === "mis" ? mistakeItems() : ITEMS.concat(cardItems());
+    if (q) list = list.filter(i => strip(i.es).includes(q) || strip(i.en).includes(q));
+    const total = list.length; list = list.slice(0, 80);
+    const row = i => `<li class="wb"><button class="spk" data-act="say" data-v="${esc(i.es)}" aria-label="Play">▶</button><div><b lang="es">${esc(i.es)}</b><small>${esc(i.en)}${i.u ? " · " + esc(i.u.t) : " · my word"}</small></div>${i.custom ? `<button class="iconbtn" data-act="delcard" data-v="${esc(i.id)}" aria-label="Delete">✕</button>` : `${dots(i.id)}<button class="star ${isFav(i.id) ? "on" : ""}" data-act="fav" data-v="${esc(i.id)}" aria-label="Favorite">★</button>`}</li>`;
+    return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Word bank</h2><input id="dq" type="search" placeholder="Search Spanish or English" value="${esc(st.q)}" autocomplete="off" lang="es"><div class="chips">${[["all", "All"], ["fav", "Favorites"], ["mis", "Mistakes"], ["my", "My words"]].map(([k, n]) => `<button class="chip ${st.f === k ? "on" : ""}" data-act="dictf" data-v="${k}">${n}</button>`).join("")}</div>${st.f === "my" ? `<form class="addw" data-act="addcard"><input id="aes" placeholder="Spanish" lang="es" maxlength="80" required><input id="aen" placeholder="English" maxlength="80" required><button class="btn" type="submit">Add</button></form>` : ""}<p class="small">${total} ${total === 1 ? "match" : "matches"}${total > 80 ? ", showing the first 80" : ""}</p><ul class="wbl" id="wbl">${list.map(row).join("") || `<li class="small">Nothing here yet.</li>`}</ul></div>`;
+  };
+  openSimple(draw, {dict: st});
+}
+
+// ---------- Verbs ----------
+function openVerbs(name) {
+  const VB = window.PIQUE_VERBS; if (!VB) return;
+  const st = {v: name || "tener"};
+  const draw = () => {
+    const v = VB.list.find(x => x.v === st.v) || VB.list[0];
+    const tables = VB.tenses.map(t => { const f = VB.conj(v, t.id); return `<div class="vt"><h4>${esc(t.name)} <small>${esc(t.es)}</small></h4><p class="small">${esc(t.use)}</p><table>${f.map((x, i) => `<tr><td class="pp">${esc(VB.persons[i])}</td><td lang="es"><button class="lnk" data-act="say" data-v="${esc(x)}">${esc(x)}</button></td></tr>`).join("")}</table></div>`; }).join("");
+    return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Verb tables</h2><label for="vsel">Verb</label><select id="vsel" data-act="vsel">${VB.list.map(x => `<option value="${esc(x.v)}" ${x.v === v.v ? "selected" : ""}>${esc(x.v)} · ${esc(x.en)}</option>`).join("")}</select><p class="vmeta"><b lang="es">${esc(v.v)}</b> means ${esc(v.en)}. Past participle: <b lang="es">${esc(VB.participle(v))}</b>.</p><button class="btn ghost" data-act="verbdrill1" data-v="${esc(v.v)}">Drill ${esc(v.v)}</button><div class="vts">${tables}</div></div>`;
+  };
+  openSimple(draw, {verbs: st});
+}
+function startVerbDrill(only) {
+  const VB = window.PIQUE_VERBS; if (!VB) return;
+  const lv = levelOf(S.mine);
+  const tenses = VB.tenses.filter(t => t.lv <= Math.max(lv, 1));
+  const verbs = only ? VB.list.filter(v => v.v === only) : VB.list.filter(v => v.lv <= Math.max(lv, 2));
+  const qs = [];
+  for (let k = 0; k < 10; k++) {
+    const v = pick(verbs), t = pick(only ? VB.tenses.filter(x => x.lv <= Math.max(lv, 4)) : tenses), p = pick([0, 1, 2, 3, 5]);
+    const f = VB.conj(v, t.id)[p];
+    qs.push({type: "conj", answers: [f], item: {id: "conj." + v.v + "." + t.id + "." + p, kind: "c", lv, es: f, en: v.en, verb: v.v, tense: t, person: VB.persons[p], u: {items: []}}});
+  }
+  openSession({kind: "conj", noSrs: true, title: only ? "Drill: " + only : "Verb drill", queue: qs});
+}
+
+// ---------- Mistakes and speed round ----------
+function startMistakes() {
+  const items = mistakeItems().slice(0, 12);
+  if (!items.length) { toast("No mistakes to fix. Nice."); return; }
+  openSession({kind: "mist", title: "Mistakes notebook", queue: items.map(i => makeQ(i, i.kind === "v" ? pick(["type", "mcP"]) : pick(["clozeType", "build"])))});
+}
+function startSpeed() {
+  const seen = Object.keys(S.srs).map(id => ITEM[id]).filter(Boolean);
+  const pool = seen.length >= 12 ? seen : ITEMS.filter(i => i.lv <= levelOf(S.mine) && (isDone(S.mine, i.u) || i.u === currentUnit(S.mine)));
+  const qs = shuffle(pool).slice(0, 80).map(i => makeQ(i, i.kind === "v" ? pick(["mcP", "mcR"]) : "cloze"));
+  openSession({kind: "speed", title: "Speed round", queue: qs, deadline: Date.now() + 60000});
+}
+setInterval(() => {
+  const o = S.ov; if (!o || o.type !== "session" || o.kind !== "speed" || o.state === "done" || o.state === "intro") return;
+  const left = Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000));
+  const el = document.querySelector("#ov .pts"); if (el) el.textContent = left + "s · " + o.right + " right";
+  if (left <= 0) finish();
+}, 250);
+
+// ---------- Flashcards ----------
+function openCards(deck) {
+  if (!deck) {
+    const opts = [["due", "Due for review", dueItems().length], ["fav", "Favorites", X().fav.length], ["mis", "Mistakes", mistakeItems().length], ["unit", "Current unit: " + currentUnit(S.mine).t, currentUnit(S.mine).items.length], ["my", "My words", X().cards.length], ["learned", "Everything I've seen", Object.keys(S.srs).filter(k => ITEM[k]).length]];
+    openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Flashcards</h2><p class="small">Flip each card, then say how it went. Your answers feed spaced review.</p>${opts.map(([k, n, c]) => `<button class="card tile" data-act="cardsdeck" data-v="${k}" ${c ? "" : "disabled"}><b>${esc(n)}</b><p>${c} card${c === 1 ? "" : "s"}</p></button>`).join("")}</div>`);
+    return;
+  }
+  let items = deck === "due" ? dueItems() : deck === "fav" ? ITEMS.filter(i => isFav(i.id)) : deck === "mis" ? mistakeItems() : deck === "unit" ? currentUnit(S.mine).items : deck === "my" ? cardItems() : Object.keys(S.srs).map(k => ITEM[k]).filter(Boolean);
+  items = shuffle(items).slice(0, 25);
+  if (!items.length) { toast("No cards in that deck yet."); return; }
+  const st = {items, i: 0, flip: false, rev: false, done: 0, xp: 0};
+  const draw = () => {
+    if (st.i >= st.items.length) return `<div class="sheet"><button class="x" data-act="cardsend">×</button><h2>Deck done</h2><p>You went through ${st.done} card${st.done === 1 ? "" : "s"}. +${st.xp} XP.</p><button class="btn gold big" data-act="cardsend">Finish</button></div>`;
+    const c = st.items[st.i], front = st.rev ? c.en : c.es, back = st.rev ? c.es : c.en;
+    return `<div class="sheet tall fc"><button class="x" data-act="cardsend">×</button><div class="row between"><p class="eyebrow">Card ${st.i + 1} of ${st.items.length}</p><button class="chip" data-act="cardsrev">${st.rev ? "English first" : "Spanish first"}</button></div><button class="flash ${st.flip ? "flipped" : ""}" data-act="cardflip" aria-label="Flip card"><span class="face front"><b ${st.rev ? "" : 'lang="es"'}>${esc(front)}</b><small>Tap to flip</small></span><span class="face back"><b ${st.rev ? 'lang="es"' : ""}>${esc(back)}</b><small>${esc(front)}</small></span></button><div class="row center"><button class="spk lg" data-act="say" data-v="${esc(c.es)}" aria-label="Play">▶</button></div>${st.flip ? `<div class="grade3"><button class="btn red" data-act="cardgrade" data-v="0">Again</button><button class="btn" data-act="cardgrade" data-v="1">Good</button><button class="btn green" data-act="cardgrade" data-v="2">Easy</button></div>` : `<button class="btn gold big" data-act="cardflip">Show answer</button>`}</div>`;
+  };
+  openSimple(draw, {cards: st});
+}
+function gradeCard(g) {
+  const st = S.ov.cards, c = st.items[st.i];
+  if (c.custom) { const cc = X().cards.find(x => x.id === c.id); if (cc) { cc.b = g === 0 ? 0 : Math.min((cc.b || 0) + g, 6); cc.d = dnum() + (g === 0 ? 0 : INT[cc.b]); } }
+  else { const cur = S.srs[c.id] || [0, 0]; const b = g === 0 ? 0 : Math.min((cur[0] || 0) + g, 6); S.srs[c.id] = [b, dnum() + (g === 0 ? 0 : INT[b])]; noteMistake(c.id, g > 0); }
+  if (g === 0) st.items.push(c);
+  st.done++; st.xp += g === 0 ? 1 : 3; st.i++; st.flip = false;
+  sfx(g === 0 ? "no" : "ok");
+  renderOv();
+}
+
+// ---------- Grammar and pronunciation ----------
+function openGrammar(q0) {
+  const st = {q: q0 || ""};
+  const draw = () => {
+    const q = strip(st.q);
+    const body = LEVELS.map(L => { const us = L.units.filter(u => !q || strip(u.t + " " + u.e + " " + u.n).includes(q)); if (!us.length) return ""; return `<h3 class="glv" style="color:var(--l${L.lv})">Level ${L.lv} · ${L.cefr} · ${esc(L.name)}</h3>` + us.map(u => `<details class="gr"><summary><b>${esc(u.t)}</b> <small>${esc(u.e)}</small></summary><p>${esc(u.n)}</p><ul class="ex">${u.s.slice(0, 3).map(s => { const f = s[0].replace("___", s[1]); return `<li><button class="spk" data-act="say" data-v="${esc(f)}">▶</button><span><b lang="es">${esc(f)}</b><small>${esc(s[3])}</small></span></li>`; }).join("")}</ul></details>`).join(""); }).join("");
+    return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Grammar guide</h2><input id="gq" type="search" placeholder="Search, e.g. subjunctive or por" value="${esc(st.q)}" autocomplete="off"><div id="gbody">${body || `<p class="small">No grammar tips match.</p>`}</div><button class="btn ghost" data-act="verbs">Open verb tables</button></div>`;
+  };
+  openSimple(draw, {grammar: st});
+}
+const PRON = [
+  ["Vowels", "Five pure, short vowels that never change: a as in father, e as in bet, i as in machine, o as in note (without the w-glide), u as in rule.", ["a e i o u", "mesa", "piso", "luna"]],
+  ["H is silent", "Never pronounce h. Hola sounds like ola.", ["hola", "hora", "ahora"]],
+  ["J and soft G", "J, and g before e or i, are a breathy sound from the throat, like a strong h.", ["jamón", "gente", "girar"]],
+  ["Hard G", "G before a, o, u sounds like g in go. Gue and gui keep the g hard and the u silent.", ["gato", "guerra", "guitarra"]],
+  ["C and Z", "C before e or i, and every z, sound like s in Latin America (th in most of Spain). Elsewhere c is a k.", ["cena", "zapato", "casa"]],
+  ["Qu", "Qu is just a k sound. The u is silent.", ["queso", "quiero", "aquí"]],
+  ["Ñ", "Like ny in canyon.", ["año", "mañana", "español"]],
+  ["Ll and Y", "In most places both sound like y in yes. In Argentina and Uruguay they sound like sh.", ["llamar", "calle", "yo"]],
+  ["R and RR", "A single r between vowels is a quick tap, like the tt in butter. Rr, or r at the start of a word, is rolled.", ["pero", "perro", "rojo"]],
+  ["B and V", "B and v sound the same: a b at the start, softer between vowels.", ["vaca", "beber", "uva"]],
+  ["D", "D at the start is like English d. Between vowels it softens almost to th in this.", ["dos", "nada", "cansado"]],
+  ["Stress rule 1", "Words ending in a vowel, n or s are stressed on the second-to-last syllable.", ["casa", "hablan", "zapatos"]],
+  ["Stress rule 2", "Words ending in any other consonant are stressed on the last syllable.", ["hablar", "ciudad", "español"]],
+  ["Written accents", "An accent mark shows a stress that breaks the rules, or tells apart words like si (if) and sí (yes).", ["teléfono", "café", "sí"]],
+  ["Linking", "Native speakers join words that end and start with vowels.", ["mi amigo", "la otra", "su hermano"]]
+];
+function openPron() {
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Pronunciation guide</h2><p class="small">Tap a word to hear it. Then say it yourself.</p>${PRON.map(([t, d, w]) => `<div class="pr"><h4>${esc(t)}</h4><p>${esc(d)}</p><div class="chips">${w.map(x => `<button class="chip" data-act="say" data-v="${esc(x)}" lang="es">▶ ${esc(x)}</button>`).join("")}</div></div>`).join("")}</div>`);
+}
+
+// ---------- Tap to translate ----------
+let GLOSS = null;
+function gloss(word) {
+  if (!GLOSS) {
+    GLOSS = {};
+    ITEMS.filter(i => i.kind === "v").forEach(i => { const w = strip(i.es.replace(/^(el|la|los|las|un|una|unos|unas)\s+/i, "")); if (!w.includes(" ") && !GLOSS[w]) GLOSS[w] = i.en; });
+  }
+  const w = norm(word); const sw = strip(word);
+  const out = [];
+  if (GLOSS[sw]) out.push(GLOSS[sw]);
+  if (window.PIQUE_VERBS) PIQUE_VERBS.lookup(w).slice(0, 2).forEach(r => out.push(r.v.v + " (" + r.v.en + "): " + r.t.name.toLowerCase() + ", " + PIQUE_VERBS.persons[r.p]));
+  return out;
+}
+function tapText(text) { return text.split(/(\s+)/).map(tok => /\s+/.test(tok) ? tok : `<button class="tw" data-act="tapword" data-v="${esc(tok)}">${esc(tok)}</button>`).join(""); }
+
+// ---------- Stats and badges ----------
+function bestStreakOf(d) { return Math.max((d && d.bestStreak) || 0, streakOf(d)); }
+function duelWinsCount(d) { const r = rivals(); let w = 0; r.forEach(p => Object.keys(d.duel || {}).forEach(k => { const a = d.duel[k], b = (p.d.duel || {})[k]; if (a && b && a.s > b.s) w++; })); return w; }
+function srsCount(min) { return Object.keys(S.srs).filter(k => ITEM[k] && Array.isArray(S.srs[k]) && S.srs[k][0] >= min).length; }
+function lessonsDone(d) { return Object.values((d && d.les) || {}).reduce((a, b) => a + (b || 0), 0); }
+const BADGES = [
+  ["first", "Primer paso", "Finish your first lesson", d => lessonsDone(d) >= 1],
+  ["placed", "Sin rodeos", "Take the placement test", d => !!d.placed],
+  ["s3", "En racha", "3-day streak", d => bestStreakOf(d) >= 3],
+  ["s7", "Una semana", "7-day streak", d => bestStreakOf(d) >= 7],
+  ["s30", "Imparable", "30-day streak", d => bestStreakOf(d) >= 30],
+  ["x100", "Cien", "Earn 100 XP", d => (d.xp || 0) >= 100],
+  ["x1k", "Mil", "Earn 1,000 XP", d => (d.xp || 0) >= 1000],
+  ["x5k", "Cinco mil", "Earn 5,000 XP", d => (d.xp || 0) >= 5000],
+  ["w50", "Coleccionista", "Learn 50 words", d => srsCount(1) >= 50],
+  ["m100", "Memoria de elefante", "Master 100 items (strength 4+)", d => srsCount(4) >= 100],
+  ["l1", "A1 superado", "Clear level 1", d => UNITS.filter(u => u.lv === 1).every(u => isDone(d, u))],
+  ["l2", "A2 superado", "Clear level 2", d => UNITS.filter(u => u.lv === 2).every(u => isDone(d, u))],
+  ["l3", "B1 superado", "Clear level 3", d => UNITS.filter(u => u.lv === 3).every(u => isDone(d, u))],
+  ["l4", "B2 superado", "Clear level 4", d => UNITS.filter(u => u.lv === 4).every(u => isDone(d, u))],
+  ["l5", "Universitario", "Clear level 5", d => UNITS.filter(u => u.lv === 5).every(u => isDone(d, u))],
+  ["d1", "Primera victoria", "Win a daily duel", d => duelWinsCount(d) >= 1],
+  ["d10", "Campeón", "Win 10 daily duels", d => duelWinsCount(d) >= 10],
+  ["sp15", "Relámpago", "Get 15 right in a speed round", d => ((d.best && d.best.speed) || 0) >= 15],
+  ["goal", "Meta cumplida", "Hit your daily goal", d => Object.values(d.days || {}).some(x => x >= (d.goal || 50))],
+  ["acc", "Precisión", "90% accuracy over 200 answers", d => d.stats && d.stats.ans >= 200 && d.stats.right / d.stats.ans >= 0.9]
+];
+function badgesOf(d) { return BADGES.map(([id, n, desc, f]) => ({id, n, desc, on: !!(d && (() => { try { return f(d); } catch (e) { return false; } })())})); }
+function checkNewBadges() {
+  if (!S.mine) return;
+  const key = "pique-badges-" + (S.me || "local"); let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
+  const on = badgesOf(S.mine).filter(b => b.on).map(b => b.id);
+  if (seen === null) { try { localStorage.setItem(key, JSON.stringify(on)); } catch (e) {} return; }
+  const fresh = on.filter(id => !seen.includes(id));
+  if (fresh.length) { const b = BADGES.find(x => x[0] === fresh[0]); toast("New badge: " + b[1] + ". " + b[2] + "."); sfx("win"); try { localStorage.setItem(key, JSON.stringify(on)); } catch (e) {} }
+}
+function openStats() {
+  const d = S.mine, st = d.stats || {ans: 0, right: 0};
+  const days30 = []; for (let i = 29; i >= 0; i--) days30.push([keyAgo(i), (d.days || {})[keyAgo(i)] || 0]);
+  const mx = Math.max(1, ...days30.map(x => x[1]));
+  const t = dnum(), fc = [0, 1, 2, 3, 4, 5, 6].map(k => Object.keys(S.srs).filter(id => ITEM[id] && Array.isArray(S.srs[id]) && (k === 0 ? S.srs[id][1] <= t : S.srs[id][1] === t + k)).length);
+  const fmx = Math.max(1, ...fc);
+  const num = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Your stats</h2><div class="stats sgrid">${num((d.xp || 0).toLocaleString(), "total XP")}${num(bestStreakOf(d), "best streak")}${num(lessonsDone(d), "lessons")}${num(doneCount(d) + "/" + UNITS.length, "units")}${num(srsCount(1), "words learned")}${num(srsCount(4), "mastered")}${num(st.ans ? Math.round(st.right / st.ans * 100) + "%" : "–", "accuracy")}${num((d.best && d.best.speed) || 0, "speed best")}</div><h3>XP, last 30 days</h3><div class="chart c30">${days30.map(([k, v]) => `<div class="col" title="${k}: ${v} XP"><i style="height:${v / mx * 100}%;background:var(--red)"></i></div>`).join("")}</div><h3>Reviews coming up</h3><div class="fc7">${fc.map((v, k) => `<div><i style="height:${v / fmx * 100}%"></i><b>${v}</b><small>${k === 0 ? "now" : k === 1 ? "tmrw" : "+" + k + "d"}</small></div>`).join("")}</div><h3>Levels</h3>${LEVELS.map(L => { const n = L.units.filter(u => isDone(d, u)).length; return `<div class="lvrow"><span>${L.cefr}</span><div class="bar" style="--lc:var(--l${L.lv})"><i style="width:${n / L.units.length * 100}%"></i></div><small>${n}/${L.units.length}</small></div>`; }).join("")}</div>`);
+}
+function openBadges() {
+  const me = badgesOf(S.mine), r = rivals()[0], rb = r ? badgesOf(r.d) : null;
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Badges</h2><p class="small">You have ${me.filter(b => b.on).length} of ${me.length}${r ? `. ${esc(nameOf(r.id, r.d))} has ${rb.filter(b => b.on).length}` : ""}.</p><div class="badges">${me.map((b, i) => `<div class="bd ${b.on ? "on" : ""}"><span class="medal">${b.on ? "★" : "?"}</span><b>${esc(b.n)}</b><small>${esc(b.desc)}</small>${rb && rb[i].on ? `<em>${esc(nameOf(r.id, r.d))} has it</em>` : ""}</div>`).join("")}</div></div>`);
+}
+
+// ---------- Reminder (calendar file) ----------
+function openReminder() {
+  openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Daily reminder</h2><p>Pick a time and Pique makes a calendar event that repeats every day, with a link back here. Open the file to add it to your phone's calendar.</p><form data-act="mkreminder"><label for="rt">Time</label><input id="rt" type="time" value="20:00" required><button class="btn gold big" type="submit">Download reminder</button></form></div>`);
+}
+function makeReminder(time) {
+  const [hh, mm] = time.split(":"), now = new Date(), pad = n => String(n).padStart(2, "0");
+  const dt = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + "T" + pad(hh) + pad(mm) + "00";
+  const url = location.href.split("#")[0];
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pique//ES", "BEGIN:VEVENT", "UID:pique-" + Date.now() + "@pique", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", "DTSTART:" + dt, "DURATION:PT15M", "RRULE:FREQ=DAILY", "SUMMARY:Pique: Spanish practice", "DESCRIPTION:Keep your streak alive! " + url, "URL:" + url, "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:Time for Spanish", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], {type: "text/calendar"})); a.download = "pique-reminder.ics"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  closeOv(); toast("Reminder file downloaded. Open it to add it to your calendar.");
+}
+
+// ---------- Extra events ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v, o = S.ov;
+  if (a === "mistakes") return startMistakes();
+  if (a === "speed") return startSpeed();
+  if (a === "verbdrill") return startVerbDrill();
+  if (a === "verbdrill1") { closeOv(); return startVerbDrill(v); }
+  if (a === "verbs") return openVerbs(o && o.verbs ? o.verbs.v : undefined);
+  if (a === "dict") return openDict();
+  if (a === "dictf") { o.dict.f = v; return renderOv(); }
+  if (a === "fav") { toggleFav(v); b.classList.toggle("on"); return; }
+  if (a === "delcard") { const x = X(); x.cards = x.cards.filter(c => c.id !== v); saveSrs(); return renderOv(); }
+  if (a === "cards") return openCards();
+  if (a === "cardsdeck") return openCards(v);
+  if (a === "cardflip") { o.cards.flip = !o.cards.flip; return renderOv(); }
+  if (a === "cardsrev") { o.cards.rev = !o.cards.rev; o.cards.flip = false; return renderOv(); }
+  if (a === "cardgrade") return gradeCard(+v);
+  if (a === "cardsend") { const st = o.cards; if (st && st.done) { award(st.xp); saveSrs(); saveMe(d => { d.stats = d.stats || {ans: 0, right: 0}; }); } return closeOv(); }
+  if (a === "grammar") return openGrammar();
+  if (a === "pron") return openPron();
+  if (a === "stats") return openStats();
+  if (a === "badges") return openBadges();
+  if (a === "reminder") return openReminder();
+  if (a === "nudge") { const r = rivals()[0]; if (!r) return; const lines = ["¡Despierta! Te estoy ganando hoy.", "¿Dónde estás? El duelo te espera.", "Hoy no has practicado... ¡vamos!", "Tu racha te echa de menos."]; saveMe(d => { d.taunt = {text: pick(lines), at: Date.now()}; }); toast("Nudge sent to " + nameOf(r.id, r.d) + "."); return; }
+  if (a === "tapword") {
+    const g = gloss(v), pop = document.getElementById("gloss");
+    if (pop) { pop.innerHTML = `<b lang="es">${esc(v.replace(/[¿¡!?.,;:"“”()«»…]/g, ""))}</b> ${g.length ? g.map(x => `<span>${esc(x)}</span>`).join("") : `<span class="small">Not in Pique's dictionary yet.</span>`} <button class="spk" data-act="say" data-v="${esc(v)}" aria-label="Play">▶</button>`; pop.hidden = false; }
+    return;
+  }
+});
+document.addEventListener("input", e => {
+  const o = S.ov; if (!o) return;
+  if (e.target.id === "dq" && o.dict) { o.dict.q = e.target.value; const pos = e.target.selectionStart; renderOv(); const i = $("#dq"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } }
+  if (e.target.id === "gq" && o.grammar) { o.grammar.q = e.target.value; const pos = e.target.selectionStart; renderOv(); const i = $("#gq"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } }
+});
+document.addEventListener("change", e => { if (e.target.id === "vsel" && S.ov && S.ov.verbs) { S.ov.verbs.v = e.target.value; renderOv(); } });
+document.addEventListener("submit", e => {
+  const f = e.target, a = f.dataset.act;
+  if (a === "addcard") { e.preventDefault(); e.stopImmediatePropagation(); const es = $("#aes").value.trim().slice(0, 80), en = $("#aen").value.trim().slice(0, 80); if (!es || !en) return; const x = X(); if (x.cards.length >= 300) return toast("You can keep up to 300 of your own words."); x.cards.unshift({id: "my." + Date.now().toString(36), es, en, b: 0, d: dnum()}); saveSrs(); renderOv(); toast("Added to My words."); }
+  if (a === "mkreminder") { e.preventDefault(); e.stopImmediatePropagation(); makeReminder($("#rt").value || "20:00"); }
+}, true);
 
 // ---------- Hot reload ----------
 try { window.claude?.hot?.snapshot(() => ({tab: S.tab})); } catch (e) {}
