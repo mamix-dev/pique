@@ -13,10 +13,10 @@ Tap the microphone and say the phrase. Pique counts it right if about three quar
 Hear a word in Spanish and type it. Accents count, and there is a row of buttons for á é í ó ú ñ ü ¿ ¡. The turtle button replays slowly. Audio uses your device's built-in Spanish voice.
 
 ## Reading
-One story per level with three questions. Tap **Listen** to hear it read aloud, and tap any word to translate it.
+Each level's course reading is listed first under Stories and dialogues, with three questions. Tap **Listen** to hear it read aloud, and tap any word to translate it.
 
 ## Writing
-Three prompts per level. Write a few sentences, then check your verb endings, gender agreement and accents yourself.
+Three prompts per level. Your writing is saved to your journal, and a five-point self-check gives bonus XP. See [More tools](More-tools.md).
 
 ## Typing tips
 Answers ignore capitals and punctuation. A missing accent still counts but earns a little less. If Pique marks you wrong and you were right, tap **I was right, count it**.

@@ -271,6 +271,31 @@ main.v-practice .tile{min-height:140px}
 @media(min-width:900px) and (max-height:760px){.sess{height:92vh}.micbtn{width:120px;height:120px}}
 @media(max-width:380px){.big{font-size:22px}.dot{width:54px;height:54px}}
 /* ---- polish ---- */
+.week .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+.week .wk div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.week .wd{font-size:12px;font-weight:800;color:var(--muted)}
+.week .wc{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;border:2px solid var(--line)}
+.week .wc.ok{background:var(--green);border-color:var(--green);color:#fff;font-size:16px}
+.week .wc.part{border-color:var(--gold)}
+.week .today .wc{box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 35%,transparent)}
+.week .fut{opacity:.45}
+.week small{color:var(--muted);font-weight:700}
+.rank{font:700 15px Fredoka,sans-serif;color:var(--red);margin:0}.rank small{color:var(--muted);font:600 13px Nunito,sans-serif}
+.story p{margin:0 0 10px}.who{color:var(--red);font-weight:800}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.pgrid .card{margin:0}
+.rg td,.rg th{text-align:left;font-weight:600}.rg td.name{font-weight:800}
+.board td.win{color:var(--green);font-weight:900}
+.je{position:relative;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 54px 10px 14px;margin:10px 0}
+.je small{color:var(--muted);font-weight:700}.je p{margin:4px 0 0;white-space:pre-wrap}
+.je .spk{position:absolute;top:10px;right:10px}
+.rub{list-style:none;padding:0;margin:10px 0}
+.rub li{display:flex;gap:10px;align-items:center;padding:6px 0}
+.ck{width:32px;height:32px;flex:none;border-radius:8px;border:2px solid var(--line);background:var(--card);color:#fff;font-weight:900}
+.ck.on{background:var(--green);border-color:var(--green)}
+.seg button.on{border-color:var(--red);color:var(--red)}
+html.fs-l body{zoom:1.12}html.fs-xl body{zoom:1.25}
+html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
+
 .pill{display:inline-block;background:var(--red);color:#fff;border-radius:999px;font:700 13px Nunito,sans-serif;padding:1px 9px;vertical-align:3px;margin-left:6px}
 .row.between{justify-content:space-between;align-items:center}
 .wbl{list-style:none;padding:0;margin:6px 0}
@@ -429,6 +454,7 @@ nav button.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10
 <script src="config.js"></script>
 <script src="media.js"></script>
 <script src="verbs.js"></script>
+<script src="content.js"></script>
 <script src="course.js"></script>
 <script src="app.js"></script>
 </body>

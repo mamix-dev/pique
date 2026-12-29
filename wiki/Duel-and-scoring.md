@@ -22,9 +22,12 @@
 | Write in Writing practice | 10 + 1 per 3 words, up to 40 |
 | Finish a verb drill or mistakes session | +10 |
 | Flashcards | 3 per card (1 for Again) |
+| Finish a story or dialogue | 10 + 10 per correct answer |
+| Finish ear training or sentence dictation | +10 |
+| Tick the full writing self-check | +10 |
 
 ## Streaks
-Earn any XP on a day and your streak grows by one. Miss a whole day and it goes back to zero. The flame at the top shows your streak.
+Earn any XP on a day and your streak grows by one. Miss a whole day and it goes back to zero, unless you have a streak freeze (see [More tools](More-tools.md#streak-freezes-me-tab)). The flame at the top shows your streak.
 
 ## Scoreboard and crown
 The Duel tab ranks you both by **XP over the last 7 days**. Whoever has the most wears the gold crown. It also shows today's XP, streak, units cleared, a 14-day chart and your all-time duel record (days won and lost).
