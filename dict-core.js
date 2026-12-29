@@ -124,7 +124,7 @@
   // Main entry: returns [{lemma, gloss, info}] for a token
   function analyze(word) {
     loadData();
-    const t = lower(String(word).replace(/^[^a-záéíóúüñ]+|[^a-záéíóúüñ]+$/gi, ""));
+    const t = lower(String(word).replace(/^[^a-záéíóúüñàèç]+|[^a-záéíóúüñàèç]+$/gi, ""));
     if (!t) return [];
     const res = [], seen = new Set();
     const push = (lemma, gloss, info) => { const k = lemma + "|" + info; if (seen.has(k) || !gloss) return; seen.add(k); res.push({lemma, gloss, info}); };
@@ -145,6 +145,7 @@
     }
     if (!res.length) nominal(t).forEach(c => tryWord(c, c === t.slice(0, -1) || c === t.slice(0, -2) ? "plural or form of " + c : "form of " + c));
     if (!res.length) { const f = fold(t); Object.keys(W).some(k => { if (fold(k) === f) { push(k, W[k], ""); return true; } return false; }); if (!res.length) { if (!VF) buildVF(); Object.keys(VF).some(k => { if (fold(k) === f) { tryVerb(k); return true; } return false; }); } }
+    if (!res.length && t.includes("-")) t.split("-").filter(Boolean).forEach(p => analyze(p).forEach(r => push(r.lemma, r.gloss, r.info)));
     return res;
   }
   function verbOf(lemma) { loadData(); lemma = lower(lemma).replace(/ír$/, "ir"); return VERBS[lemma] || null; }

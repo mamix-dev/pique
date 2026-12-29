@@ -1,6 +1,6 @@
 # Side units
 
-Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 105 topics in 17 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
+Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 119 topics in 19 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
 
 ## How they work
 - **Open them:** Learn tab > Side units card, or Practice > Side units.
@@ -111,6 +111,24 @@ Side units are optional topic courses outside the main path: Spanish for the thi
 - Fiestas y celebraciones (Holidays and celebrations) · A2
 - Cómics y animación (Comics and animation) · A2
 - Tele y streaming (TV and streaming) · A2
+
+### Drinks and nightlife (Bebidas y vida nocturna)
+- En el bar (Ordering at a bar) · A2
+- El vino (Wine and wine regions) · B1
+- La cerveza (Beer) · A2
+- Cócteles y bebidas típicas (Cocktails and classics) · B1
+- Licores (Spirits and liquor) · B1
+- Brindis y costumbres (Toasts and bar culture) · B1
+- Decir que no y volver a casa (Saying no and getting home safe) · B1
+
+### Skiing and snow sports (Esquí y nieve)
+- El equipo y el alquiler (Gear and rental) · A2
+- En las pistas (On the slopes and lifts) · A2
+- Clases y niveles (Lessons and levels) · A2
+- Snowboard (Snowboarding) · B1
+- El tiempo y la seguridad (Weather and safety) · B2
+- Estaciones de esquí del mundo hispano (Ski resorts in Spain, Chile and Argentina) · B1
+- Un viaje a Telluride (A ski trip to Telluride, Colorado) · B1
 
 ### Society (Sociedad)
 - Noticias y medios (News and media) · B2
