@@ -614,7 +614,7 @@ function qInput(q) {
     if (speakOK()) return `<div class="mic"><button class="micbtn ${o.listening ? "live" : ""}" data-act="mic" aria-label="Tap and speak">${o.listening ? "Listening..." : "Tap and speak"}</button><button class="link" data-act="selfcheck">I can't use the mic, let me check myself</button><button class="link" data-act="skipspeak">I can't talk right now</button></div>`;
     return `<div class="mic"><p class="small">Say it out loud, then reveal the answer and be honest.</p><button class="btn ghost" data-act="selfcheck">I said it, show me</button><button class="link" data-act="skipspeak">I can't talk right now</button></div>`;
   }
-  return `<form class="typed" data-act="submit"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" lang="es" ${fb ? "disabled" : "autofocus"} placeholder="Type in Spanish" value="${esc(o.typed || "")}"><div class="accents">${["á", "é", "í", "ó", "ú", "ñ", "ü", "¿", "¡"].map(a => `<button type="button" class="acc" data-act="acc" data-v="${a}" ${fb ? "disabled" : ""}>${a}</button>`).join("")}</div></form>`;
+  return `<form class="typed" data-act="submit"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" lang="es" ${fb ? "disabled" : "autofocus"} placeholder="Type in Spanish" autocorrect="off" name="ans-${o.idx}" value="${esc(o.typedFor === o.idx ? (o.typed || "") : "")}"><div class="accents">${["á", "é", "í", "ó", "ú", "ñ", "ü", "¿", "¡"].map(a => `<button type="button" class="acc" data-act="acc" data-v="${a}" ${fb ? "disabled" : ""}>${a}</button>`).join("")}</div></form>`;
 }
 function viewSession() {
   const o = S.ov;
@@ -648,7 +648,7 @@ function checkTyped(val) {
   const q = curQ();
   const v = String(val || "").trim();
   if (!v) return;
-  S.ov.typed = v;
+  S.ov.typed = v; S.ov.typedFor = S.ov.idx;
   if (q.type === "translate" || q.type === "dictS") {
     const best = Math.max(...q.answers.map(a => lcsRatio(a, v) * Math.min(1, strip(a).split(" ").length / Math.max(1, strip(v).split(" ").length))));
     if (q.answers.some(a => norm(a) === norm(v))) return grade({ok: true});
