@@ -89,6 +89,7 @@ function mergePlayer(base, extra) {
   if (!m.nick && x.nick) m.nick = x.nick;
   if (!m.color && x.color) m.color = x.color;
   if (!m.goal && x.goal) m.goal = x.goal;
+  if (!m.theme && x.theme) m.theme = x.theme;
   if (x.taunt && (!m.taunt || x.taunt.at > m.taunt.at)) m.taunt = x.taunt;
   m.joined = Math.min(m.joined || Date.now(), x.joined || Date.now());
   return m;
@@ -402,6 +403,7 @@ function renderTop() {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
 }
 function renderMain() {
+  if (S.mine && S.mine.theme && window.applyPiqueTheme && S.mine.theme !== S.themeOn) S.themeOn = window.applyPiqueTheme(S.mine.theme);
   renderTop();
   const m = $("#main");
   m.className = "v-" + S.tab;
@@ -489,6 +491,7 @@ function viewMe() {
   const d = S.mine;
   let h = `<section class="card me"><div class="av" style="background:${esc(d.color)}">${esc(myName().slice(0, 1).toUpperCase())}</div><div><h2>${esc(myName())}</h2><p>${d.xp || 0} XP · ${doneCount(d)} of ${UNITS.length} units · level ${levelOf(d)}</p></div></section>`;
   h += `<button class="card tile" data-act="edit"><b>Name, color and daily goal</b><p>Goal: ${d.goal || 50} XP a day</p></button>`;
+  { const T = window.PIQUE_THEMES || [], cur = T.find(t => t.id === (d.theme || S.themeOn || "pique")) || T[0]; if (cur) h += `<button class="card tile" data-act="themes"><b>Theme: ${esc(cur.name)}</b><p>${T.length} color themes, from bright to dark. Yours only, your rival keeps theirs.</p></button>`; }
   h += `<button class="card tile" data-act="sfx"><b>Sound effects: ${sfxOn() ? "on" : "off"}</b><p>Tap to turn ${sfxOn() ? "off" : "on"} the dings for right and wrong answers.</p></button>`;
   h += `<button class="card tile" data-act="placement"><b>Placement test</b><p>Skip ahead past everything you already know.</p></button>`;
   h += `<section class="card"><h3>Playing with your partner</h3><p>Each of you signs in with your own username and password, so progress is kept per person. Send your partner this site's address and their login. Anyone can change their own password here.</p>${S.local ? "" : `<div class="row"><button class="btn ghost" data-act="pw">Change password</button><button class="btn ghost" data-act="signout">Sign out</button></div><p class="small">Signed in as ${esc(S.login || "")}</p>`}</section>`;
@@ -595,6 +598,13 @@ function openEdit() {
   const d = S.mine;
   openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Your profile</h2><form data-act="saveedit"><label for="nick">Name</label><input id="nick" maxlength="20" value="${esc(myName())}"><label>Color</label><div class="colors">${COLORS.map(c => `<label class="sw"><input type="radio" name="col" value="${c}" ${c === d.color ? "checked" : ""}><i style="background:${c}"></i></label>`).join("")}</div><label>Daily goal</label><div class="seg">${[[20, "Casual"], [50, "Regular"], [100, "Serious"], [200, "Intense"]].map(([g, n]) => `<label><input type="radio" name="goal" value="${g}" ${g === (d.goal || 50) ? "checked" : ""}><span>${n}<small>${g} XP</small></span></label>`).join("")}</div><button class="btn gold big" type="submit">Save</button></form></div>`);
 }
+function themeCard(t, on) {
+  const P = t.mode === "auto" ? {bg: "#fff8ee", card: "#ffffff", ink: "#2a1215", muted: "#8d7270", line: "#f0e1d2", accent: "#c8102e", gold: "#f1b400", green: "#1e9e5a"} : t;
+  return `<button class="th ${on ? "on" : ""}" data-act="settheme" data-v="${esc(t.id)}" aria-pressed="${on}" style="--tbg:${P.bg};--tink:${P.ink};--tac:${P.accent};--tgo:${P.gold};--tcard:${P.card};--tline:${P.line};--tmut:${P.muted}"><span class="tb"><i></i>Pique</span><span class="tc">¡Hola!<span>${t.mode === "auto" ? "light + dark" : t.mode}</span></span><span class="tp"><b style="background:${P.accent}"></b><b style="background:${P.gold}"></b><b style="background:${P.green}"></b></span><span class="tn">${esc(t.name)}</span></button>`;
+}
+function openThemes() {
+  openSimple(() => { const cur = (S.mine && S.mine.theme) || S.themeOn || "pique"; return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Pick a theme</h2><p class="small">Tap one to try it. It saves to your account and follows you to any device.</p><div class="themes">${(window.PIQUE_THEMES || []).map(t => themeCard(t, t.id === cur)).join("")}</div></div>`; });
+}
 function openTaunt() {
   const pre = ["¡Te voy a ganar!", "¿Eso es todo lo que tienes?", "Ponte las pilas.", "Hoy no tienes nada que hacer.", "Te echo de menos... en el marcador.", "Más vale tarde que nunca."];
   openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Trash talk, en español</h2><p class="small">Your rival sees this on their Duel screen for two days.</p><div class="chips">${pre.map(p => `<button class="chip" data-act="tauntpick" data-v="${esc(p)}">${esc(p)}</button>`).join("")}</div><form data-act="sendtaunt"><label for="tt">Or write your own</label><input id="tt" maxlength="80" lang="es" placeholder="Escribe algo..."><button class="btn gold big" type="submit">Post it</button></form></div>`);
@@ -691,6 +701,8 @@ document.addEventListener("click", e => {
   if (a === "talkk") { o.talk.k = +v; o.talk.msgs = []; return renderOv(); }
   if (a === "talkmic") { const st = o.talk; if (st.listening) return; st.listening = true; renderOv(); listen(alts => { st.listening = false; const inp = $("#tin"); renderOv(); const i2 = $("#tin"); if (i2) i2.value = alts[0]; }, why => { st.listening = false; renderOv(); if (why === "unavailable") toast("Voice input isn't available here. Type instead."); }); return; }
   if (a === "edit") return openEdit();
+  if (a === "themes") return openThemes();
+  if (a === "settheme") { S.themeOn = window.applyPiqueTheme(v); if (S.mine) saveMe(d => { d.theme = S.themeOn; }); return renderOv(); }
   if (a === "sfx") { try { localStorage.setItem("pique-sfx", sfxOn() ? "off" : "on"); } catch (e) {} if (sfxOn()) sfx("ok"); return renderMain(); }
   if (a === "taunt") return openTaunt();
   if (a === "tauntpick") { const t = $("#tt"); if (t) t.value = v; return; }
