@@ -17,7 +17,7 @@ Your course map.
 The daily head-to-head. Today's duel, both scores once you've both played, a countdown to tomorrow's duel, your rival's trash talk, the scoreboard (today, week, streak, units cleared), a 14-day XP chart, your duel record, the weekly race and team goal, head-to-head history, speed round records, and a Nudge button when your rival hasn't practiced today. See [Duel, XP, streaks and the crown](Duel-and-scoring.md).
 
 ## Practice
-Two sections. **Practice**: spaced review, mistakes notebook, flashcards, daily workout, side units, focus trainers, level exams, games, speed round, verb drill, speaking, ear training, sentence dictation, listening and spelling, stories and dialogues, and the writing journal. **Reference**: word bank, verb tables, grammar guide, pronunciation guide, idioms and sayings, phrasebook, culture and countries, and Media. See [Review and practice](Review-and-practice.md) and [Learning tools](Tools.md).
+Two sections. **Practice**: spaced review, mistakes notebook, flashcards, daily workout, side units, focus trainers, level exams, games, speed round, verb drill, speaking, ear training, sentence dictation, listening and spelling, stories and dialogues, and the writing journal. **Reference**: dictionary, word bank, verb tables, grammar guide, pronunciation guide, idioms and sayings, phrasebook, culture and countries, and Media. See [Review and practice](Review-and-practice.md) and [Learning tools](Tools.md).
 
 ## Media
 Outside podcasts, YouTube channels, shows, books, music and news picked for each level. It opens on your current level; tap A1 to C1 to browse the others. Links go to each source's own site. Shows on Netflix and other services depend on your country.

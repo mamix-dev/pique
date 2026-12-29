@@ -892,6 +892,7 @@ function viewPracticeHub() {
   h += t("write", "Writing journal", "Write on a prompt, check it with a five-point rubric, and keep every entry in your journal.");
   h += `<h2 class="sect">Reference</h2>`;
   h += t("dict", "Word bank", ITEMS.filter(i => i.kind === "v").length + " words and " + ITEMS.filter(i => i.kind === "s").length + " sentences. Search, star favorites, add your own.");
+  h += t("lookup", "Dictionary", "Look up any word in any form, see which tense and person a verb is, and open every tense.");
   h += t("verbs", "Verb tables", window.PIQUE_VERBS ? PIQUE_VERBS.list.length + " key verbs in 7 tenses, with the irregulars spelled out." : "Verb tables");
   h += t("grammar", "Grammar guide", "Every grammar tip from the course in one searchable place.");
   h += t("pron", "Pronunciation guide", "How every Spanish letter sounds, where the stress goes, with audio.");
@@ -1128,8 +1129,7 @@ document.addEventListener("click", e => {
   if (a === "reminder") return openReminder();
   if (a === "nudge") { const r = rivals()[0]; if (!r) return; const lines = ["¡Despierta! Te estoy ganando hoy.", "¿Dónde estás? El duelo te espera.", "Hoy no has practicado... ¡vamos!", "Tu racha te echa de menos."]; saveMe(d => { d.taunt = {text: pick(lines), at: Date.now()}; }); toast("Nudge sent to " + nameOf(r.id, r.d) + "."); return; }
   if (a === "tapword") {
-    const g = gloss(v), pop = document.getElementById("gloss");
-    if (pop) { pop.innerHTML = `<b lang="es">${esc(v.replace(/[¿¡!?.,;:"“”()«»…]/g, ""))}</b> ${g.length ? g.map(x => `<span>${esc(x)}</span>`).join("") : `<span class="small">Not in Pique's dictionary yet.</span>`} <button class="spk" data-act="say" data-v="${esc(v)}" aria-label="Play">▶</button>`; pop.hidden = false; }
+    showGloss(v);
     return;
   }
 });
@@ -1888,6 +1888,68 @@ document.addEventListener("keydown", e => {
   if (o.gen && !o.gen.done) { if (/^e$/i.test(e.key)) answerGender("el"); else if (/^l$/i.test(e.key)) answerGender("la"); return; }
   if (o.emo && !o.emo.done) { if (o.emo.pick == null && /^[1-4]$/.test(e.key)) { const btn = document.querySelectorAll("#ov .choice")[+e.key - 1]; if (btn) btn.click(); } else if (o.emo.pick != null && e.key === "Enter") nextEmoji(); }
 });
+
+// ---------- Round 7: full dictionary with tenses (dict.js + dict-core.js load on first use) ----------
+let DICT_P = null, DICT_SEEDED = 0;
+function loadScript(src) { return new Promise(res => { const s = document.createElement("script"); s.src = src; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); }); }
+function loadDict() {
+  if (window.PIQUE_DICT_CORE && window.PIQUE_DICT_DATA) return Promise.resolve(true);
+  if (DICT_P) return DICT_P;
+  return DICT_P = (window.PIQUE_DICT_DATA ? Promise.resolve(true) : loadScript("dict.js")).then(() => window.PIQUE_DICT_SIDE ? true : loadScript("dict-side.js")).then(() => window.PIQUE_DICT_CORE ? true : loadScript("dict-core.js")).then(() => { if (!window.PIQUE_DICT_CORE) { DICT_P = null; return false; } return true; });
+}
+function seedDict() {
+  const C = window.PIQUE_DICT_CORE; if (!C) return;
+  const all = ITEMS.concat(...Object.values(SIDEU).map(u => u.items));
+  if (all.length === DICT_SEEDED) return;
+  all.forEach(i => { if (i.kind === "v") C.addSeed(i.es, i.en); });
+  DICT_SEEDED = all.length;
+}
+function lookupWord(w) { const C = window.PIQUE_DICT_CORE; if (!C) return []; seedDict(); return C.analyze(w); }
+function readingsHtml(word, rs) {
+  if (!rs.length) return `<span class="small">Not in Pique's dictionary.</span>`;
+  return rs.slice(0, 6).map(r => { const isV = r.info && !/^(form of|plural|name)/.test(r.info) && r.info !== ""; return `<span class="rd"><b lang="es">${esc(r.lemma)}</b> ${esc(r.gloss)}${r.info ? ` <em>${esc(r.info)}</em>` : ""}${isV && window.PIQUE_DICT_CORE.verbOf(r.lemma) ? ` <button class="chip sm" data-act="conjv" data-v="${esc(r.lemma)}">All tenses</button>` : ""}</span>`; }).join("");
+}
+function showGloss(raw) {
+  const pop = document.getElementById("gloss"); if (!pop) return;
+  const w = raw.replace(/[¿¡!?.,;:"“”()«»…]/g, "");
+  const head = `<b lang="es" class="gw">${esc(w)}</b> <button class="spk" data-act="say" data-v="${esc(w)}" aria-label="Play">▶</button>`;
+  pop.hidden = false;
+  if (!window.PIQUE_DICT_CORE) pop.innerHTML = head + `<span class="small">Looking it up...</span>`;
+  loadDict().then(ok => {
+    if (!document.body.contains(pop)) return;
+    if (!ok) { const g = gloss(raw); pop.innerHTML = head + (g.length ? g.map(x => `<span>${esc(x)}</span>`).join("") : `<span class="small">The dictionary couldn't load. Check your connection.</span>`); return; }
+    pop.innerHTML = head + readingsHtml(w, lookupWord(w));
+  });
+}
+function openConj(lemma) {
+  loadDict().then(ok => {
+    if (!ok) { toast("The dictionary couldn't load. Check your connection."); return; }
+    seedDict();
+    const F = window.PIQUE_DICT_CORE.forms(lemma); if (!F) { toast("No conjugation for " + lemma + "."); return; }
+    const VB = window.PIQUE_VERBS, P = window.PIQUE_DICT_CORE.persons;
+    openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Conjugation</p><h2 lang="es">${esc(F.lemma)}</h2><p class="sub">${esc(F.en)}</p><div class="vmeta"><span><b>Gerund:</b> <button class="lnk" data-act="say" data-v="${esc(F.ger)}">${esc(F.ger)}</button></span> · <span><b>Past participle:</b> <button class="lnk" data-act="say" data-v="${esc(F.pp)}">${esc(F.pp)}</button></span> · <span><b>Command (tú):</b> <button class="lnk" data-act="say" data-v="${esc(F.imp)}">${esc(F.imp)}</button></span></div><div class="vts">${VB.tenses.map(t => `<div class="vt"><h4>${esc(t.name)} <small>${esc(t.es)}</small></h4><p class="small">${esc(t.use)}</p><table>${F.tenses[t.id].map((f, i) => `<tr><td class="pp">${esc(P[i])}</td><td lang="es"><button class="lnk" data-act="say" data-v="${esc(f)}">${esc(f)}</button></td></tr>`).join("")}</table></div>`).join("")}<div class="vt"><h4>Perfect tenses <small>Tiempos compuestos</small></h4><p class="small">haber + ${esc(F.pp)}</p><table><tr><td class="pp">present perfect</td><td lang="es">he ${esc(F.pp)}</td></tr><tr><td class="pp">pluperfect</td><td lang="es">había ${esc(F.pp)}</td></tr><tr><td class="pp">future perfect</td><td lang="es">habré ${esc(F.pp)}</td></tr><tr><td class="pp">conditional perfect</td><td lang="es">habría ${esc(F.pp)}</td></tr></table></div></div></div>`);
+  });
+}
+function openLookup() {
+  const st = {q: ""};
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Dictionary</h2><p class="small">Type any Spanish word, in any form: fueron, dímelo, españolas. Pique finds the dictionary word, says which tense and person a verb is, and shows every tense.</p><input id="lq" type="search" placeholder="Type a Spanish word" autocomplete="off" autocapitalize="off" lang="es"><div id="lres" class="lres"></div></div>`, {lookup: st});
+  loadDict();
+}
+function renderLookup(q) {
+  const box = document.getElementById("lres"); if (!box) return;
+  const w = q.trim().split(/\s+/)[0] || "";
+  if (!w) { box.innerHTML = ""; return; }
+  if (!window.PIQUE_DICT_CORE) { box.innerHTML = `<p class="small">Loading the dictionary...</p>`; loadDict().then(() => renderLookup((document.getElementById("lq") || {}).value || "")); return; }
+  const rs = lookupWord(w);
+  box.innerHTML = `<div class="gloss static"><b lang="es" class="gw">${esc(w)}</b> <button class="spk" data-act="say" data-v="${esc(w)}" aria-label="Play">▶</button>${readingsHtml(w, rs)}</div>`;
+}
+document.addEventListener("input", e => { if (e.target && e.target.id === "lq") renderLookup(e.target.value); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (a === "conjv") return openConj(v);
+  if (a === "lookup") return openLookup();
+}, true);
 
 // ---------- Hot reload ----------
 try { window.claude?.hot?.snapshot(() => ({tab: S.tab})); } catch (e) {}
