@@ -9,6 +9,9 @@ Every word and sentence you've seen has a review box. Get it right and it waits 
 ## Speaking
 Tap the microphone and say the phrase. Pique counts it right if about three quarters of the words match. Voice checking needs Chrome, Edge or Safari and microphone permission. Without it, say it aloud, reveal the answer and mark yourself honestly. **I can't talk right now** skips speaking questions for 20 minutes.
 
+## Can't listen right now
+Every listening question has an **I can't listen right now** button. It turns listening off for an hour on that device: the question you're on and the rest of the session switch to reading versions (hear it becomes read it, dictation becomes typing), new lessons and workouts skip audio questions, and Pique plays no automatic audio or dings. The play buttons still work if you tap them. To turn listening back on early, go to Me tab > **Listening**, or just start a listening drill.
+
 ## Listening and spelling
 Hear a word in Spanish and type it. Accents count, and there is a row of buttons for á é í ó ú ñ ü ¿ ¡. The turtle button replays slowly. Audio uses your device's built-in Spanish voice.
 

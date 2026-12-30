@@ -192,6 +192,7 @@ function award(xp) {
 let actx = null;
 function sfxOn() { try { return localStorage.getItem("pique-sfx") !== "off"; } catch (e) { return true; } }
 function sfx(kind) {
+  if (listenPaused()) return;
   if (!sfxOn()) return;
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
@@ -211,6 +212,12 @@ let esVoice = null;
 function findVoice() { try { const vs = speechSynthesis.getVoices(); esVoice = vs.find(v => /^es[-_](MX|US|419)/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null; } catch (e) {} }
 try { findVoice(); speechSynthesis.onvoiceschanged = findVoice; } catch (e) {}
 function audioOK() { return !!S.tts || !!esVoice; }
+const LISTEN_T = ["listen", "dictado", "pair", "dictS"];
+function noListenUntil() { try { return +localStorage.getItem("pique-nolisten") || 0; } catch (e) { return 0; } }
+function listenPaused() { return noListenUntil() > Date.now(); }
+function listenOK() { return audioOK() && !listenPaused(); }
+function setListenPause(on) { try { if (on) localStorage.setItem("pique-nolisten", String(Date.now() + 60 * 60 * 1000)); else localStorage.removeItem("pique-nolisten"); } catch (e) {} }
+function hhmm(t) { return new Date(t).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); }
 async function say(text, slow) {
   if (S.tts) { try { await S.tts.speak(text, {language: "es", rate: slow ? 0.75 : 0.95}); return; } catch (e) { if (e && e.code === "not_granted") S.tts = null; } }
   try { const u = new SpeechSynthesisUtterance(text); u.lang = esVoice ? esVoice.lang : "es-MX"; if (esVoice) u.voice = esVoice; u.rate = slow ? 0.7 : 0.92; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { toast("Audio isn't available on this device."); }
@@ -245,10 +252,10 @@ function pickType(item, ctx) {
   if (ctx.mode === "duel") return item.kind === "v" ? "mcP" : "cloze";
   const lv = item.lv;
   const rec = item.kind === "v" ? ["mcR", "mcP"] : ["cloze"];
-  if (item.kind === "v" && audioOK()) rec.push("listen");
+  if (item.kind === "v" && listenOK()) rec.push("listen");
   if (box < 1 && ctx.mode !== "review") return pick(rec);
   const prod = item.kind === "v" ? ["type", "type"] : ["clozeType", "build", "build"];
-  if (item.kind === "v" && audioOK()) prod.push("dictado");
+  if (item.kind === "v" && listenOK()) prod.push("dictado");
   if (lv >= 5 && item.kind === "s") prod.push("translate");
   if (speakOK() && Math.random() < 0.18) return "speak";
   return Math.random() < REC_SHARE[lv - 1] ? pick(rec) : pick(prod);
@@ -273,7 +280,7 @@ function makeQ(item, type) {
 }
 function ensureSkills(qs) {
   if (speakOK() && qs.length > 4 && !qs.some(q => q.type === "speak")) { const k = qs.length - 2; qs[k] = makeQ(qs[k].item, "speak"); }
-  if (audioOK() && !qs.some(q => q.type === "listen" || q.type === "dictado")) { const k = qs.findIndex(q => q.item.kind === "v" && q.type !== "speak"); if (k >= 0) qs[k] = makeQ(qs[k].item, (S.srs[qs[k].item.id] || [-1])[0] >= 1 ? "dictado" : "listen"); }
+  if (listenOK() && !qs.some(q => q.type === "listen" || q.type === "dictado")) { const k = qs.findIndex(q => q.item.kind === "v" && q.type !== "speak"); if (k >= 0) qs[k] = makeQ(qs[k].item, (S.srs[qs[k].item.id] || [-1])[0] >= 1 ? "dictado" : "listen"); }
   return qs;
 }
 function dueItems() {
@@ -561,6 +568,7 @@ function viewMe() {
   h += `<button class="card tile" data-act="edit"><b>Name, color and daily goal</b><p>Goal: ${d.goal || 50} XP a day</p></button>`;
   { const T = window.PIQUE_THEMES || [], cur = T.find(t => t.id === (d.theme || S.themeOn || "pique")) || T[0]; if (cur) h += `<button class="card tile" data-act="themes"><b>Theme: ${esc(cur.name)}</b><p>${T.length} color themes, from bright to dark. Yours only, your rival keeps theirs.</p></button>`; }
   { const bn = badgesOf(d).filter(b => b.on).length; h += `<button class="card tile" data-act="stats"><b>Stats</b><p>${d.xp || 0} XP, ${srsCount(1)} words learned, best streak ${bestStreakOf(d)}.</p></button><button class="card tile" data-act="badges"><b>Badges</b><p>${bn} of ${BADGES.length} earned.</p></button><button class="card tile" data-act="journal"><b>Writing journal</b><p>${(X().j || []).length} entries saved.</p></button><button class="card tile" data-act="display"><b>Display</b><p>Text size and reduced motion for this device.</p></button><button class="card tile" data-act="exams"><b>Certificates</b><p>${d.cert ? Object.keys(d.cert).length : 0} of ${LEVELS.length} level exams passed.</p></button><button class="card tile" data-act="backup"><b>Backup and restore</b><p>Download your progress as a file, or restore one.</p></button><button class="card tile" data-act="shortcuts"><b>Keyboard shortcuts</b><p>Press ? any time on a computer.</p></button><button class="card tile" data-act="reminder"><b>Daily reminder</b><p>Add a repeating reminder to your phone's calendar.</p></button>`; }
+  h += `<button class="card tile" data-act="listentoggle"><b>Listening: ${listenPaused() ? "off until " + hhmm(noListenUntil()) : "on"}</b><p>${listenPaused() ? "Tap to turn listening questions and sounds back on now." : "Tap if you can't listen right now. Pique skips audio questions and stays quiet for an hour."}</p></button>`;
   h += `<button class="card tile" data-act="sfx"><b>Sound effects: ${sfxOn() ? "on" : "off"}</b><p>Tap to turn ${sfxOn() ? "off" : "on"} the dings for right and wrong answers.</p></button>`;
   h += `<button class="card tile" data-act="placement"><b>Placement test</b><p>Skip ahead past everything you already know.</p></button>`;
   h += `<section class="card"><h3>Playing with your partner</h3><p>Each of you signs in with your own username and password, so progress is kept per person. Send your partner this site's address and their login. Anyone can change their own password here.</p>${S.local ? "" : `<div class="row"><button class="btn ghost" data-act="pw">Change password</button><button class="btn ghost" data-act="signout">Sign out</button></div><p class="small">Signed in as ${esc(S.login || "")}</p>`}</section>`;
@@ -578,7 +586,7 @@ function renderOv() {
   else if (o.type === "unit") el.innerHTML = viewUnitSheet();
   else el.innerHTML = o.html();
   const inp = el.querySelector("[autofocus]"); if (inp) setTimeout(() => inp.focus(), 50);
-  if (o.type === "session" && o.state === "ask" && ["listen", "dictado", "pair", "dictS"].includes(curQ().type) && !o.autoplayed) { o.autoplayed = true; say(curQ().item.es); }
+  if (o.type === "session" && o.state === "ask" && LISTEN_T.includes(curQ().type) && !o.autoplayed && !listenPaused()) { o.autoplayed = true; say(curQ().item.es); }
 }
 function viewUnitSheet() {
   const u = S.ov.unit, d = S.mine, st = isDone(d, u) ? "done" : isOpen(d, u) ? "open" : "locked";
@@ -640,7 +648,7 @@ function viewSession() {
   }
   const timer = (o.kind === "speed" || o.kind === "crace") ? `<span class="pts">${Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000))}s · ${o.right} right</span>` : o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
   const kh = q.choices ? "Keys: 1 to 4 to answer, Enter to continue, Esc to quit" : q.type === "build" ? "Keys: 1 to 9 picks a word, Backspace removes, Enter checks" : q.type === "speak" ? "Keys: Space to speak, Enter to continue" : ["listen", "dictado", "pair", "dictS"].includes(q.type) ? "Keys: Ctrl+Space replays, Enter checks" : "Keys: Enter checks, Enter again continues";
-  return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}</div><div class="qbody">${qPrompt(q)}${qInput(q)}</div><div class="sfoot">${foot}</div></div>`;
+  return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}</div><div class="qbody">${qPrompt(q)}${qInput(q)}${o.state === "ask" && LISTEN_T.includes(q.type) ? `<button class="link nolisten" data-act="skiplisten">I can't listen right now</button>` : ""}</div><div class="sfoot">${foot}</div></div>`;
 }
 
 // ---------- Typed answer checking ----------
@@ -775,7 +783,7 @@ document.addEventListener("click", e => {
   if (a === "placement") return startPlacement();
   if (a === "review") return startReview();
   if (a === "speakdrill") return startDrill("speak");
-  if (a === "listendrill") { if (!audioOK()) return toast("Audio isn't available on this device."); return startDrill("dictado"); }
+  if (a === "listendrill") { if (!audioOK()) return toast("Audio isn't available on this device."); if (listenPaused()) { setListenPause(false); toast("Listening is back on."); } return startDrill("dictado"); }
   if (a === "duel") return startDuel();
   if (a === "read") return openRead();
   if (a === "media") { S.tab = "media"; S.mediaLv = 0; if (S.ov) closeOv(); else renderMain(); window.scrollTo(0, 0); return; }
@@ -799,6 +807,7 @@ document.addEventListener("click", e => {
   if (a === "tauntpick") { const t = $("#tt"); if (t) t.value = v; return; }
   if (a === "readans") { o.read.ans[b.dataset.k] = v; return renderOv(); }
   if (a === "readdone") { const L = o.L; const right = L.read.q.filter((q, k) => o.read.ans[k] === q[1]).length; o.read.done = true; award(10 + right * 10); toast("+" + (10 + right * 10) + " XP. " + right + " of " + L.read.q.length + " right."); return renderOv(); }
+  if (a === "listentoggle") { const was = listenPaused(); setListenPause(!was); toast(was ? "Listening is back on." : "Listening is off for an hour."); return renderMain(); }
   if (!o || o.type !== "session") return;
   if (a === "begin") { o.state = "ask"; o.qT0 = Date.now(); return renderOv(); }
   if (a === "choose") { const q = curQ(); const c = q.choices[+v]; o.fb = null; grade({ok: c === q.answer, pickedChoice: c}); S.ov.fb.pickedChoice = c; return renderOv(); }
@@ -812,6 +821,15 @@ document.addEventListener("click", e => {
   if (a === "selfcheck") { o.selfReveal = true; S.ov.state = "self"; renderSelf(); return; }
   if (a === "selfyes") { o.state = "ask"; return grade({ok: true}); }
   if (a === "selfno") { o.state = "ask"; return grade({ok: false}); }
+  if (a === "skiplisten") {
+    setListenPause(true);
+    const conv = q => q.type === "listen" ? makeQ(q.item, "mcR") : q.type === "dictado" ? makeQ(q.item, "type") : null;
+    const rest = o.queue.slice(o.idx).map(q => LISTEN_T.includes(q.type) ? conv(q) : q).filter(Boolean);
+    o.queue = o.queue.slice(0, o.idx).concat(rest); o.autoplayed = false;
+    toast("Listening is off until " + hhmm(noListenUntil()) + ". Turn it back on in the Me tab.");
+    if (o.idx >= o.queue.length) return o.answered ? finish() : closeOv();
+    return renderOv();
+  }
   if (a === "skipspeak") { S.noSpeakUntil = Date.now() + 20 * 60 * 1000; const q = curQ(); o.queue[o.idx] = makeQ(q.item, q.item.kind === "v" ? "mcP" : "cloze"); return renderOv(); }
 });
 function renderSelf() {
@@ -1194,12 +1212,14 @@ function openCulture() {
 // ---------- Ear training and sentence dictation ----------
 function startPairs() {
   if (!audioOK()) { toast("Audio isn't available on this device."); return; }
+  if (listenPaused()) { setListenPause(false); toast("Listening is back on."); }
   const P = window.PIQUE_PAIRS || [];
   const qs = shuffle(P).slice(0, 10).map((pr, k) => { const s = pick(pr), opts = shuffle(pr.map(x => x[0] + " · " + x[1])); return {type: "pair", choices: opts, answer: s[0] + " · " + s[1], item: {id: "pair." + k, kind: "p", lv: 1, es: s[0], en: s[1], u: {items: []}}}; });
   openSession({kind: "pairs", noSrs: true, title: "Ear training", queue: qs});
 }
 function startDictS() {
   if (!audioOK()) { toast("Audio isn't available on this device."); return; }
+  if (listenPaused()) { setListenPause(false); toast("Listening is back on."); }
   const lv = levelOf(S.mine);
   const seen = Object.keys(S.srs).map(id => ITEM[id]).filter(i => i && i.kind === "s");
   const pool = seen.length >= 6 ? seen : ITEMS.filter(i => i.kind === "s" && i.lv <= lv);
