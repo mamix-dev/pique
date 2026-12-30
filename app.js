@@ -648,7 +648,7 @@ function viewSession() {
   }
   const timer = (o.kind === "speed" || o.kind === "crace") ? `<span class="pts">${Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000))}s · ${o.right} right</span>` : o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
   const kh = q.choices ? "Keys: 1 to 4 to answer, Enter to continue, Esc to quit" : q.type === "build" ? "Keys: 1 to 9 picks a word, Backspace removes, Enter checks" : q.type === "speak" ? "Keys: Space to speak, Enter to continue" : ["listen", "dictado", "pair", "dictS"].includes(q.type) ? "Keys: Ctrl+Space replays, Enter checks" : "Keys: Enter checks, Enter again continues";
-  return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}</div><div class="qbody">${qPrompt(q)}${qInput(q)}${o.state === "ask" && LISTEN_T.includes(q.type) ? `<button class="link nolisten" data-act="skiplisten">I can't listen right now</button>` : ""}</div><div class="sfoot">${foot}</div></div>`;
+  return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}<button class="lsn ${listenPaused() ? "off" : ""}" data-act="${listenPaused() ? "listenon" : "skiplisten"}" aria-label="${listenPaused() ? "Turn listening back on" : "I can't listen right now"}" title="${listenPaused() ? "Listening is off. Tap to turn it back on" : "I can't listen right now"}">🎧<span>${listenPaused() ? "Off" : "Can't listen"}</span></button></div><div class="qbody">${qPrompt(q)}${qInput(q)}${o.state === "ask" && LISTEN_T.includes(q.type) ? `<button class="link nolisten" data-act="skiplisten">I can't listen right now</button>` : ""}</div><div class="sfoot">${foot}</div></div>`;
 }
 
 // ---------- Typed answer checking ----------
@@ -821,6 +821,7 @@ document.addEventListener("click", e => {
   if (a === "selfcheck") { o.selfReveal = true; S.ov.state = "self"; renderSelf(); return; }
   if (a === "selfyes") { o.state = "ask"; return grade({ok: true}); }
   if (a === "selfno") { o.state = "ask"; return grade({ok: false}); }
+  if (a === "listenon") { setListenPause(false); toast("Listening is back on for new questions."); return renderOv(); }
   if (a === "skiplisten") {
     setListenPause(true);
     const conv = q => q.type === "listen" ? makeQ(q.item, "mcR") : q.type === "dictado" ? makeQ(q.item, "type") : null;
