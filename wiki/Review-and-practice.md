@@ -6,6 +6,9 @@ Each lesson has about 8 new questions from the unit plus up to 2 due review item
 ## Spaced review
 Every word and sentence you've seen has a review box. Get it right and it waits longer before coming back: 1, 2, 4, 8, 16 and then 32 days. Miss it and it comes back tomorrow. **Practice > Spaced review** (or the Review button on Learn) shows what's due. If nothing is due, it drills your weakest items.
 
+## Multiple choice
+Every multiple-choice question has at least six options, and the wrong ones are built to be close: words that look like the right one but mean something else, the same words with a classic spelling mistake (a missing or misplaced accent, b/v, ll/y, c/s/z, a dropped h, g/j, r/rr), and the wrong gender article. Each real word shows up once spelled right and once spelled wrong, so the odd one out never gives the answer away. Reading and story questions mix in the other facts from the same text. Number keys 1 to 9 pick an answer.
+
 ## Speaking
 Tap the microphone and say the phrase. Pique counts it right if about three quarters of the words match. Voice checking needs Chrome, Edge or Safari and microphone permission. Without it, say it aloud, reveal the answer and mark yourself honestly. **I can't talk right now** skips speaking questions for 20 minutes.
 

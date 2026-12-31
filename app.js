@@ -241,6 +241,134 @@ function others(item, n, field) {
   const pool = item.u.items.filter(i => i.kind === item.kind && i.id !== item.id && i[field] !== item[field]);
   return shuffle(pool).slice(0, n).map(i => i[field]);
 }
+// ---------- Tricky options: at least six per multiple-choice question ----------
+// Wrong answers come in matched pairs so that no option stands out:
+// each real word (the answer and each wrong word) appears once spelled right and once
+// with a classic learner error (accent, b/v, ll/y, c/s/z, h, g/j, r/rr, wrong gender).
+const MC_N = 6;
+const DUAL = new Set("futbol fútbol beisbol béisbol coctel cóctel video vídeo periodo período chofer chófer kiosco quiosco cardiaco cardíaco olimpiada olimpíada zodiaco zodíaco policiaco policíaco austriaco austríaco icono ícono elite élite solo sólo guion guión truhan truhán reptil réptil pudin pudín amoniaco amoníaco alerta".split(" "));
+const BOTHG = new Set("mar azúcar radio internet sartén calor final capital cometa orden frente cura policía joven modelo guía testigo piloto bebé colega juez cónyuge mártir rehén miembro líder chef médico arte".split(" "));
+const STOPW = new Set("a an the to of in on at for and or is be it its one oneself someone something your my his her their our with by as from up out off over not no do get very".split(" "));
+function enWords(s) { return new Set(strip(String(s).replace(/\([^)]*\)/g, " ")).split(/[^a-z]+/).filter(w => w.length > 2 && !STOPW.has(w))); }
+function enClash(a, b) { if (strip(a) === strip(b)) return true; const A = enWords(a); for (const w of enWords(b)) if (A.has(w)) return true; return false; }
+function headWord(es) { return strip(String(es).split(" / ")[0]).replace(/^(el|la|los|las|un|una|lo) /, ""); }
+function levD(a, b) {
+  if (a === b) return 0; const m = a.length, n = b.length; if (!m || !n) return m || n;
+  let p = Array.from({length: n + 1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+  return p[n];
+}
+const ART_FLIP = {el: "la", la: "el", los: "las", las: "los", un: "una", una: "un"};
+function genderFlip(es) {
+  const parts = String(es).split(" / ");
+  const flipped = parts.map(p => {
+    const m = /^(el|la|los|las|un|una|El|La|Los|Las|Un|Una) (\S+)(.*)$/.exec(p);
+    if (!m) return null;
+    const noun = m[2].toLowerCase().replace(/[^a-záéíóúüñ]/g, "");
+    if (BOTHG.has(noun) || /(ista|istas|nte|ntes)$/.test(noun)) return null;
+    const a = m[1].toLowerCase(), f = ART_FLIP[a];
+    return (m[1][0] === m[1][0].toUpperCase() ? f[0].toUpperCase() + f.slice(1) : f) + " " + m[2] + m[3];
+  });
+  if (flipped[0] == null) return null;
+  return parts.map((p, i) => flipped[i] || p).join(" / ");
+}
+const ACC_OF = {a: "á", e: "é", i: "í", o: "ó", u: "ú"}, UNACC_OF = {á: "a", é: "e", í: "i", ó: "o", ú: "u"};
+function wordVariants(w0) {
+  const cap = w0[0] !== w0[0].toLowerCase(), w = w0.toLowerCase(), recap = x => cap ? x[0].toUpperCase() + x.slice(1) : x;
+  return wordVariantsLo(w).map(recap).filter(x => x !== w0);
+}
+function wordVariantsLo(w) {
+  const out = new Set(), lo = w;
+  if (DUAL.has(lo)) return [];
+  const add = x => { if (x && x !== w && !DUAL.has(x.toLowerCase()) && /[a-záéíóúüñ]/i.test(x)) out.add(x); };
+  const ch = [...w], ai = ch.findIndex(c => UNACC_OF[c]);
+  if (ai >= 0) {
+    add(ch.map((c, i) => i === ai ? UNACC_OF[c] : c).join(""));
+    ch.forEach((c, i) => { if (i !== ai && ACC_OF[c]) add(ch.map((d, j) => j === ai ? UNACC_OF[d] : j === i ? ACC_OF[d] : d).join("")); });
+  } else ch.forEach((c, i) => { if (ACC_OF[c]) add(ch.map((d, j) => j === i ? ACC_OF[d] : d).join("")); });
+  const V = "aeiouáéíóú";
+  const rep = (re, to) => add(w.replace(re, to));
+  rep(/b/, "v"); rep(/v/, "b"); rep(/ll/, "y"); rep(new RegExp("y(?=[" + V + "])"), "ll");
+  rep(/c(?=[eiéí])/, "s"); rep(/z/, "s"); rep(new RegExp("s(?=[" + V + "])"), "z");
+  rep(/^h/, ""); if (new RegExp("^[" + V + "]").test(w)) add("h" + w);
+  rep(/g(?=[eiéí])/, "j"); rep(/j(?=[eiéí])/, "g"); rep(/gu(?=[eiéí])/, "g");
+  rep(/rr/, "r"); rep(new RegExp("([" + V + "])r([" + V + "])"), "$1rr$2");
+  rep(/ñ/, "n"); rep(/cc/, "c"); rep(/qu/, "c"); rep(/x/, "s");
+  rep(/c(?=[aouáóú])/, "k"); rep(/n$/, "m"); rep(/s$/, "z"); rep(/^y$/, "i"); rep(/y$/, "i"); rep(/ll/, "l"); rep(/([^aeiouáéíóú])$/, "$1e");
+  return [...out];
+}
+// All misspelled versions of a phrase: one word changed, the rest kept, " / " variants kept.
+function phraseTwins(phrase) {
+  const parts = String(phrase).split(" / "), first = parts[0], rest = parts.slice(1);
+  const toks = [];
+  first.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, (m, off) => { toks.push([m, off]); return m; });
+  const skip = /^(el|la|los|las|un|una|lo|de|y|o|a|en|que)$/i;
+  let order = toks.filter(t => !skip.test(t[0]) || toks.length === 1); if (!order.length) order = toks.slice();
+  order = order.sort((x, y) => y[0].length - x[0].length).slice(0, 3);
+  const out = [];
+  for (const [m, off] of order) for (const v of wordVariants(m)) out.push([first.slice(0, off) + v + first.slice(off + m.length), ...rest].join(" / "));
+  return out;
+}
+// n wrong-but-close versions of a phrase, never equal to anything in `taken`.
+function twinsFor(phrase, n, rng, taken, allowGender) {
+  const got = [], ok = x => x && !taken.has(x) && !got.includes(x);
+  if (allowGender) { const g = genderFlip(phrase); if (ok(g)) got.push(g); }
+  for (const v of shuffle(phraseTwins(phrase), rng)) { if (got.length >= n) break; if (ok(v)) got.push(v); }
+  return got.slice(0, n);
+}
+// Vocabulary that looks like the item but means something else.
+const LOOK = {};
+function lookAlikes(item, rng) {
+  const key = item.id;
+  if (!LOOK[key]) {
+    const hw = headWord(item.es), acc = new Set(answersFor(item).map(strip)), seen = new Set();
+    const pool = [...ITEMS, ...(item.u && item.u.items || [])].filter(c => {
+      if (!c || c.kind !== "v" || c.id === item.id || seen.has(c.id)) return false; seen.add(c.id);
+      return !acc.has(strip(c.es)) && headWord(c.es) !== hw && !enClash(item.en, c.en);
+    });
+    const kindOf = es => { const s = strip(String(es).split(" / ")[0]); return /^(el|la|los|las|un|una) /.test(s) ? "n" : /(ar|er|ir)(se)?$/.test(s) && !s.includes(" ") ? "v" : s.includes(" ") ? "p" : "o"; }, k0 = kindOf(item.es);
+    LOOK[key] = pool.map(c => { const h = headWord(c.es); return [levD(hw, h) / Math.max(hw.length, h.length, 1) + (kindOf(c.es) === k0 ? 0 : 0.6), c]; }).sort((a, b) => a[0] - b[0]).slice(0, 14).map(x => x[1]);
+  }
+  // shuffle the close ones a little so repeats differ, using rng (seeded in duels)
+  const L = LOOK[key];
+  return [...shuffle(L.slice(0, 6), rng), ...shuffle(L.slice(6), rng)];
+}
+// Build the options for a question. Returns {choices, answer}.
+function mcOptions(item, type, rng = Math.random) {
+  if (type === "mcR" || type === "listen") {
+    const out = [item.en], push = c => { if (out.length < MC_N && c && c.en && !out.some(e => enClash(e, c.en))) out.push(c.en); };
+    const la = lookAlikes(item, rng), unit = shuffle((item.u && item.u.items || []).filter(i => i.kind === item.kind && i.id !== item.id), rng);
+    la.slice(0, 3).forEach(push); unit.slice(0, 2).forEach(push);
+    [...la.slice(3), ...unit.slice(2), ...shuffle(ITEMS.filter(i => i.kind === "v"), rng).slice(0, 40)].forEach(push);
+    return {choices: shuffle(out, rng), answer: item.en};
+  }
+  let real;
+  if (type === "mcP") {
+    real = [item.es];
+    const add = c => { if (real.length < 3 && c && !real.some(r => strip(r) === strip(c.es))) real.push(c.es); };
+    lookAlikes(item, rng).forEach(add);
+    shuffle((item.u && item.u.items || []).filter(i => i.kind === "v" && i.id !== item.id), rng).forEach(add);
+  } else real = [item.ans, ...(item.opts || [])].filter((x, i, a) => x && a.indexOf(x) === i);
+  const answer = real[0], taken = new Set(real);
+  if (type === "mcP") answersFor(item).forEach(a => taken.add(a));
+  const per = Math.max(1, Math.ceil((MC_N - real.length) / real.length));
+  const out = [...real];
+  for (const r of real) for (const t of twinsFor(r, per, rng, taken, type === "mcP")) { taken.add(t); out.push(t); }
+  // Top up if some words had no possible misspelling.
+  for (const r of real) { if (out.length >= MC_N) break; for (const t of twinsFor(r, MC_N, rng, taken, type === "mcP")) { if (out.length >= MC_N) break; taken.add(t); out.push(t); } }
+  return {choices: shuffle(out.slice(0, Math.max(MC_N, real.length * 2)), rng), answer};
+}
+// Reading questions: the other questions' answers and wrong answers from the same text,
+// picked to look like this one's (same first word, both with numbers, similar length).
+function readOpts(qs, k) {
+  const q = qs[k], own = [q[1], ...q[2]];
+  const pool = [];
+  qs.forEach((x, j) => { if (j !== k) [x[1], ...x[2]].forEach(o => { if (!own.includes(o) && !pool.includes(o)) pool.push(o); }); });
+  const fw = s => strip(s).split(" ")[0], dig = s => /\d/.test(s);
+  const score = o => (fw(o) === fw(q[1]) ? 2 : 0) + (dig(o) === dig(q[1]) ? 1 : 0) - Math.abs(o.length - q[1].length) / 40 + Math.random() * 0.5;
+  const extra = pool.map(o => [score(o), o]).sort((a, b) => b[0] - a[0]).map(x => x[1]).slice(0, Math.max(0, MC_N - own.length));
+  return shuffle([...own, ...extra]);
+}
 function answersFor(item) {
   const set = new Set();
   [item.es, ...(ENMAP[item.en] || [])].forEach(a => a.split(" / ").forEach(x => set.add(x)));
@@ -262,9 +390,7 @@ function pickType(item, ctx) {
 }
 function makeQ(item, type) {
   const q = {item, type};
-  if (type === "mcR" || type === "listen") { q.choices = shuffle([item.en, ...others(item, 3, "en")]); q.answer = item.en; }
-  else if (type === "mcP") { q.choices = shuffle([item.es, ...others(item, 3, "es")]); q.answer = item.es; }
-  else if (type === "cloze") { q.choices = shuffle([item.ans, ...item.opts]); q.answer = item.ans; }
+  if (type === "mcR" || type === "listen" || type === "mcP" || type === "cloze") { const m = mcOptions(item, type); q.choices = m.choices; q.answer = m.answer; }
   else if (type === "type" || type === "dictado") { q.answers = answersFor(item); }
   else if (type === "clozeType") { q.answers = [item.ans]; }
   else if (type === "translate") { q.answers = [item.es]; }
@@ -334,7 +460,7 @@ function startDuel() {
   const r = seedRng("pique-" + t);
   const qs = [];
   LEVELS.forEach(L => { const pool = ITEMS.filter(i => i.lv === L.lv); const a = shuffle(pool, r).slice(0, 2); a.forEach(i => qs.push(i)); });
-  const qq = qs.map(i => { const q = {item: i, type: i.kind === "v" ? "mcP" : "cloze"}; const rr = seedRng(i.id + t); if (q.type === "mcP") { q.choices = shuffle([i.es, ...shuffle(i.u.items.filter(x => x.kind === "v" && x.id !== i.id), rr).slice(0, 3).map(x => x.es)], rr); q.answer = i.es; } else { q.choices = shuffle([i.ans, ...i.opts], rr); q.answer = i.ans; } return q; });
+  const qq = qs.map(i => { const q = {item: i, type: i.kind === "v" ? "mcP" : "cloze"}; const rr = seedRng(i.id + t); const m = mcOptions(i, q.type, rr); q.choices = m.choices; q.answer = m.answer; return q; });
   openSession({kind: "duel", title: "Daily duel", queue: qq, score: 0});
 }
 
@@ -640,14 +766,14 @@ function viewSession() {
   let foot;
   if (!fb) {
     const canCheck = q.choices ? false : q.type === "speak" ? false : true;
-    foot = canCheck ? `<button class="btn gold big" data-act="check">Check</button>` : `<p class="small center">${q.choices ? "Pick an answer (or press 1 to 4)" : ""}</p>`;
+    foot = canCheck ? `<button class="btn gold big" data-act="check">Check</button>` : `<p class="small center">${q.choices ? "Pick an answer (or press its number)" : ""}</p>`;
   } else {
     const r = o.fb, i = q.item;
     const correct = q.choices ? q.answer : (q.type === "clozeType" ? i.es : q.type === "type" || q.type === "dictado" ? i.es : i.es);
     foot = `<div class="fb ${r.ok ? "ok" : "no"}"><div><b>${r.ok ? (r.near ? "Almost. Watch the accents." : pick(["¡Correcto!", "¡Eso es!", "¡Perfecto!", "¡Genial!"])) + (r.gain ? ` <span class="gain">+${r.gain}</span>` : "") : "Correct answer:"}</b>${!r.ok || r.near ? `<p class="ans">${esc(correct)}</p>` : ""}${q.item.kind === "s" && q.type !== "cloze" ? `<p class="small">${esc(i.en)}</p>` : ""}${i.why ? `<p class="why">${esc(i.why)}</p>` : ""}${r.ok ? "" : (["type", "clozeType", "translate", "dictado", "build", "conj", "dictS"].includes(q.type) ? `<button class="link" data-act="override">I was right, count it</button>` : "")}</div><button class="btn ${r.ok ? "green" : "red"} big" data-act="next" autofocus>Continue</button></div>`;
   }
   const timer = (o.kind === "speed" || o.kind === "crace") ? `<span class="pts">${Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000))}s · ${o.right} right</span>` : o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
-  const kh = q.choices ? "Keys: 1 to 4 to answer, Enter to continue, Esc to quit" : q.type === "build" ? "Keys: 1 to 9 picks a word, Backspace removes, Enter checks" : q.type === "speak" ? "Keys: Space to speak, Enter to continue" : ["listen", "dictado", "pair", "dictS"].includes(q.type) ? "Keys: Ctrl+Space replays, Enter checks" : "Keys: Enter checks, Enter again continues";
+  const kh = q.choices ? "Keys: number keys to answer, Enter to continue, Esc to quit" : q.type === "build" ? "Keys: 1 to 9 picks a word, Backspace removes, Enter checks" : q.type === "speak" ? "Keys: Space to speak, Enter to continue" : ["listen", "dictado", "pair", "dictS"].includes(q.type) ? "Keys: Ctrl+Space replays, Enter checks" : "Keys: Enter checks, Enter again continues";
   return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}<button class="lsn ${listenPaused() ? "off" : ""}" data-act="${listenPaused() ? "listenon" : "skiplisten"}" aria-label="${listenPaused() ? "Turn listening back on" : "I can't listen right now"}" title="${listenPaused() ? "Listening is off. Tap to turn it back on" : "I can't listen right now"}">🎧<span>${listenPaused() ? "Off" : "Can't listen"}</span></button></div><div class="qbody">${qPrompt(q)}${qInput(q)}${o.state === "ask" && LISTEN_T.includes(q.type) ? `<button class="link nolisten" data-act="skiplisten">I can't listen right now</button>` : ""}</div><div class="sfoot">${foot}</div></div>`;
 }
 
@@ -709,7 +835,7 @@ function levelPicker(cur, act) { return `<div class="seg lv">${LEVELS.map(L => `
 function openRead(lv) {
   lv = lv || levelOf(S.mine);
   const L = LEVELS[lv - 1], st = {lv, ans: {}, done: false};
-  const draw = () => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Reading · ${L.cefr}</p>${levelPicker(lv, "readlv")}<h2>${esc(L.read.title)}</h2><div class="passage"><button class="btn ghost" data-act="say" data-v="${esc(L.read.es)}">▶ Listen</button><button class="btn ghost" data-act="sayslow" data-v="${esc(L.read.es)}">Slow</button><p lang="es" class="tap">${tapText(L.read.es)}</p><div id="gloss" class="gloss" hidden></div><p class="small">Tap any word to see what it means.</p></div>${L.read.q.map((q, k) => { const opts = st["o" + k] || (st["o" + k] = shuffle([q[1], ...q[2]])); return `<div class="rq"><b>${k + 1}. ${esc(q[0])}</b>${opts.map(o => { const a = st.ans[k]; const cls = a === undefined ? "" : o === q[1] ? "right" : o === a ? "wrong" : ""; return `<button class="choice ${cls}" data-act="readans" data-k="${k}" data-v="${esc(o)}" ${a !== undefined ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`; }).join("")}${Object.keys(st.ans).length === L.read.q.length && !st.done ? `<button class="btn gold big" data-act="readdone">Collect XP</button>` : ""}</div>`;
+  const draw = () => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Reading · ${L.cefr}</p>${levelPicker(lv, "readlv")}<h2>${esc(L.read.title)}</h2><div class="passage"><button class="btn ghost" data-act="say" data-v="${esc(L.read.es)}">▶ Listen</button><button class="btn ghost" data-act="sayslow" data-v="${esc(L.read.es)}">Slow</button><p lang="es" class="tap">${tapText(L.read.es)}</p><div id="gloss" class="gloss" hidden></div><p class="small">Tap any word to see what it means.</p></div>${L.read.q.map((q, k) => { const opts = st["o" + k] || (st["o" + k] = readOpts(L.read.q, k)); return `<div class="rq"><b>${k + 1}. ${esc(q[0])}</b>${opts.map(o => { const a = st.ans[k]; const cls = a === undefined ? "" : o === q[1] ? "right" : o === a ? "wrong" : ""; return `<button class="choice ${cls}" data-act="readans" data-k="${k}" data-v="${esc(o)}" ${a !== undefined ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`; }).join("")}${Object.keys(st.ans).length === L.read.q.length && !st.done ? `<button class="btn gold big" data-act="readdone">Collect XP</button>` : ""}</div>`;
   openSimple(draw, {read: st, L});
 }
 function openWrite(lv, k) {
@@ -868,7 +994,7 @@ document.addEventListener("keydown", e => {
   }
   if (o.state === "ask" && curQ().type === "speak" && e.key === " " && tag !== "INPUT") { const m = document.querySelector("[data-act=mic], [data-act=selfcheck]"); if (m) { e.preventDefault(); m.click(); } return; }
   if (o.state === "ask" && ["listen", "dictado", "pair", "dictS"].includes(curQ().type) && e.ctrlKey && e.key === " ") { e.preventDefault(); say(curQ().item.es); return; }
-  if (o.state === "ask" && curQ().choices && /^[1-4]$/.test(e.key) && document.activeElement.tagName !== "INPUT") { const btn = document.querySelectorAll(".choice")[+e.key - 1]; if (btn) btn.click(); }
+  if (o.state === "ask" && curQ().choices && /^[1-9]$/.test(e.key) && document.activeElement.tagName !== "INPUT") { const btn = document.querySelectorAll(".choice")[+e.key - 1]; if (btn) btn.click(); }
   else if (o.state === "fb" && e.key === "Enter") { e.preventDefault(); next(); }
   else if (o.state === "ask" && e.key === "Enter" && curQ().type === "build") { const c = document.querySelector("[data-act=check]"); if (c) c.click(); }
 });
@@ -1193,7 +1319,7 @@ function openStory(id) {
   const s = (window.PIQUE_STORIES || []).find(x => x.id === id); if (!s) return;
   const st = {ans: {}, done: false};
   const full = s.lines.map(l => l[1]).join(" ");
-  const draw = () => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">${s.kind === "dialogue" ? "Dialogue" : "Story"} · ${esc(LEVELS[s.lv - 1].cefr)}</p><h2>${esc(s.title)}</h2><div class="passage"><button class="btn ghost" data-act="say" data-v="${esc(full)}">▶ Listen</button><button class="btn ghost" data-act="sayslow" data-v="${esc(full)}">Slow</button><div class="tap story" lang="es">${s.lines.map(([who, txt]) => `<p>${who ? `<b class="who">${esc(who)}:</b> ` : ""}${tapText(txt)}</p>`).join("")}</div><div id="gloss" class="gloss" hidden></div></div>${s.q.map((q, k) => { const opts = st["o" + k] || (st["o" + k] = shuffle([q[1], ...q[2]])); return `<div class="rq"><b>${k + 1}. ${esc(q[0])}</b>${opts.map(o => { const a = st.ans[k]; const cls = a === undefined ? "" : o === q[1] ? "right" : o === a ? "wrong" : ""; return `<button class="choice ${cls}" data-act="storyans" data-k="${k}" data-v="${esc(o)}" ${a !== undefined ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`; }).join("")}${Object.keys(st.ans).length === s.q.length && !st.done ? `<button class="btn gold big" data-act="storydone">Collect XP</button>` : ""}</div>`;
+  const draw = () => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">${s.kind === "dialogue" ? "Dialogue" : "Story"} · ${esc(LEVELS[s.lv - 1].cefr)}</p><h2>${esc(s.title)}</h2><div class="passage"><button class="btn ghost" data-act="say" data-v="${esc(full)}">▶ Listen</button><button class="btn ghost" data-act="sayslow" data-v="${esc(full)}">Slow</button><div class="tap story" lang="es">${s.lines.map(([who, txt]) => `<p>${who ? `<b class="who">${esc(who)}:</b> ` : ""}${tapText(txt)}</p>`).join("")}</div><div id="gloss" class="gloss" hidden></div></div>${s.q.map((q, k) => { const opts = st["o" + k] || (st["o" + k] = readOpts(s.q, k)); return `<div class="rq"><b>${k + 1}. ${esc(q[0])}</b>${opts.map(o => { const a = st.ans[k]; const cls = a === undefined ? "" : o === q[1] ? "right" : o === a ? "wrong" : ""; return `<button class="choice ${cls}" data-act="storyans" data-k="${k}" data-v="${esc(o)}" ${a !== undefined ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`; }).join("")}${Object.keys(st.ans).length === s.q.length && !st.done ? `<button class="btn gold big" data-act="storydone">Collect XP</button>` : ""}</div>`;
   openSimple(draw, {story: st, s});
 }
 
@@ -1215,7 +1341,7 @@ function startPairs() {
   if (!audioOK()) { toast("Audio isn't available on this device."); return; }
   if (listenPaused()) { setListenPause(false); toast("Listening is back on."); }
   const P = window.PIQUE_PAIRS || [];
-  const qs = shuffle(P).slice(0, 10).map((pr, k) => { const s = pick(pr), opts = shuffle(pr.map(x => x[0] + " · " + x[1])); return {type: "pair", choices: opts, answer: s[0] + " · " + s[1], item: {id: "pair." + k, kind: "p", lv: 1, es: s[0], en: s[1], u: {items: []}}}; });
+  const qs = shuffle(P).slice(0, 10).map((pr, k) => { const s = pick(pr), fmt = x => x[0] + " · " + x[1], more = shuffle(P.filter(g => g !== pr)).flat().map(fmt).filter(x => !pr.map(fmt).includes(x)), opts = shuffle([...pr.map(fmt), ...more.slice(0, Math.max(0, MC_N - pr.length))]); return {type: "pair", choices: opts, answer: s[0] + " · " + s[1], item: {id: "pair." + k, kind: "p", lv: 1, es: s[0], en: s[1], u: {items: []}}}; });
   openSession({kind: "pairs", noSrs: true, title: "Ear training", queue: qs});
 }
 function startDictS() {
@@ -1292,7 +1418,7 @@ document.addEventListener("click", e => {
 
 // ---------- Round 3: trainers, idioms, daily workout, level exams, games, backup, shortcuts ----------
 function trItem(T, row, k) { const [tpl, ans, opts, en, why] = row; return {id: "tr." + T.id + "." + k, kind: "s", lv: T.lv, tpl, ans, opts, en, why, es: tpl.replace("___", ans), u: {items: []}}; }
-function trQ(T, row, k) { const it = trItem(T, row, k); return {item: it, type: "cloze", choices: shuffle([it.ans, ...it.opts]), answer: it.ans}; }
+function trQ(T, row, k) { const it = trItem(T, row, k); const m = mcOptions(it, "cloze"); return {item: it, type: "cloze", choices: m.choices, answer: m.answer}; }
 function openTrainers() {
   const TR = window.PIQUE_TRAINERS || [], b = (S.mine && S.mine.best) || {};
   openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Focus trainers</h2><p class="small">Short drills on the choices that trip up most learners. Every answer comes with the reason.</p>${TR.map(T => `<button class="card tile" data-act="trainer" data-v="${esc(T.id)}"><b>${esc(T.t)}</b><p>${esc(LEVELS[T.lv - 1].cefr)} and up · ${T.items.length} items${b["tr_" + T.id] ? " · best " + b["tr_" + T.id] + "/10" : ""}</p></button>`).join("")}</div>`);
@@ -1316,7 +1442,7 @@ function openIdioms() {
 function startIdiomQuiz() {
   if (!window.PIQUE_MORE_LOADED) { loadMore().then(() => startIdiomQuiz()); return; }
   const I = window.PIQUE_IDIOMS || [];
-  const qs = shuffle(I.map((r, k) => [r, k])).slice(0, 10).map(([r, k]) => { const it = {id: "idm." + k, kind: "v", lv: 5, es: r[0], en: r[1], u: {items: []}}; return {item: it, type: "mcR", choices: shuffle([r[1], ...shuffle(I.filter(x => x !== r)).slice(0, 3).map(x => x[1])]), answer: r[1]}; });
+  const qs = shuffle(I.map((r, k) => [r, k])).slice(0, 10).map(([r, k]) => { const it = {id: "idm." + k, kind: "v", lv: 5, es: r[0], en: r[1], u: {items: []}}; return {item: it, type: "mcR", choices: shuffle([r[1], ...I.filter(x => x !== r && !enClash(x[1], r[1])).map(x => [x[0].split(" ").filter(w => w.length > 3 && r[0].includes(w)).length + Math.random(), x[1]]).sort((p, q) => q[0] - p[0]).slice(0, MC_N - 1).map(x => x[1])]), answer: r[1]}; });
   openSession({kind: "idioms", noSrs: true, title: "Idioms quiz", queue: qs});
 }
 
@@ -1466,7 +1592,7 @@ function openBackup() {
 
 // ---------- Keyboard shortcuts ----------
 function openShortcuts() {
-  const rows = [["1 to 4", "Pick an answer"], ["Enter", "Check, then continue"], ["Esc", "Close or quit"], ["Ctrl + Space", "Replay the audio"], ["Space", "Speak (speaking questions)"], ["1 to 9, Backspace", "Build a sentence"], ["Letters", "Guess in Ahorcado"], ["?", "Show this list"]];
+  const rows = [["1 to 9", "Pick an answer"], ["Enter", "Check, then continue"], ["Esc", "Close or quit"], ["Ctrl + Space", "Replay the audio"], ["Space", "Speak (speaking questions)"], ["1 to 9, Backspace", "Build a sentence"], ["Letters", "Guess in Ahorcado"], ["?", "Show this list"]];
   openSimple(() => `<div class="sheet"><button class="x" data-act="close">×</button><h2>Keyboard shortcuts</h2><table class="keys2">${rows.map(([k, t]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(t)}</td></tr>`).join("")}</table></div>`);
 }
 
@@ -1604,7 +1730,7 @@ function startSideLesson(id) {
 function openSideRead(id) {
   const u = SIDEU[id]; if (!u) return openSideTopic(id);
   const t = u.topic, st = {ans: {}, done: false};
-  const draw = () => `<div class="sheet tall"><button class="x" data-act="sidetopic" data-v="${esc(id)}">‹</button><p class="eyebrow">Reading · ${esc(LEVELS[u.lv - 1].cefr)}</p><h2 lang="es">${esc(u.t)}</h2><div class="passage"><button class="btn ghost" data-act="say" data-v="${esc(t.r)}">▶ Listen</button><button class="btn ghost" data-act="sayslow" data-v="${esc(t.r)}">Slow</button><p lang="es" class="tap">${tapText(t.r)}</p><div id="gloss" class="gloss" hidden></div><p class="small">Tap any word to see what it means.</p></div>${t.q.map((q, k) => { const opts = st["o" + k] || (st["o" + k] = shuffle([q[1], ...q[2]])); return `<div class="rq"><b>${k + 1}. ${esc(q[0])}</b>${opts.map(o => { const a = st.ans[k]; const cls = a === undefined ? "" : o === q[1] ? "right" : o === a ? "wrong" : ""; return `<button class="choice ${cls}" data-act="sideans" data-k="${k}" data-v="${esc(o)}" ${a !== undefined ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`; }).join("")}${Object.keys(st.ans).length === t.q.length && !st.done ? `<button class="btn gold big" data-act="sidereaddone">Collect XP</button>` : st.done ? `<p class="tip"><b>+${st.xp} XP</b></p><button class="btn ghost big" data-act="sidetopic" data-v="${esc(id)}">Back to topic</button>` : ""}</div>`;
+  const draw = () => `<div class="sheet tall"><button class="x" data-act="sidetopic" data-v="${esc(id)}">‹</button><p class="eyebrow">Reading · ${esc(LEVELS[u.lv - 1].cefr)}</p><h2 lang="es">${esc(u.t)}</h2><div class="passage"><button class="btn ghost" data-act="say" data-v="${esc(t.r)}">▶ Listen</button><button class="btn ghost" data-act="sayslow" data-v="${esc(t.r)}">Slow</button><p lang="es" class="tap">${tapText(t.r)}</p><div id="gloss" class="gloss" hidden></div><p class="small">Tap any word to see what it means.</p></div>${t.q.map((q, k) => { const opts = st["o" + k] || (st["o" + k] = readOpts(t.q, k)); return `<div class="rq"><b>${k + 1}. ${esc(q[0])}</b>${opts.map(o => { const a = st.ans[k]; const cls = a === undefined ? "" : o === q[1] ? "right" : o === a ? "wrong" : ""; return `<button class="choice ${cls}" data-act="sideans" data-k="${k}" data-v="${esc(o)}" ${a !== undefined ? "disabled" : ""}>${esc(o)}</button>`; }).join("")}</div>`; }).join("")}${Object.keys(st.ans).length === t.q.length && !st.done ? `<button class="btn gold big" data-act="sidereaddone">Collect XP</button>` : st.done ? `<p class="tip"><b>+${st.xp} XP</b></p><button class="btn ghost big" data-act="sidetopic" data-v="${esc(id)}">Back to topic</button>` : ""}</div>`;
   openSimple(draw, {sideread: st, sideId: id});
 }
 BADGES.push(
@@ -1796,7 +1922,7 @@ function startGender() {
 function answerGender(v) { const st = S.ov && S.ov.gen; if (!st || st.done) return; const q = st.pool[st.i % st.pool.length], ok = v === q.art; if (ok) st.right++; else { st.wrong++; st.miss.push(q.art + " " + q.w); } st.last = ok ? "ok" : "no"; sfx(ok ? "ok" : "no"); st.i++; renderOv(); }
 const EMOJI = [["🐶", "el perro", "dog"], ["🐱", "el gato", "cat"], ["🐟", "el pez", "fish"], ["🐦", "el pájaro", "bird"], ["🐴", "el caballo", "horse"], ["🐄", "la vaca", "cow"], ["🐷", "el cerdo", "pig"], ["🐭", "el ratón", "mouse"], ["🍎", "la manzana", "apple"], ["🍌", "el plátano", "banana"], ["🍇", "las uvas", "grapes"], ["🍓", "la fresa", "strawberry"], ["🍞", "el pan", "bread"], ["🧀", "el queso", "cheese"], ["🥚", "el huevo", "egg"], ["🍕", "la pizza", "pizza"], ["☕", "el café", "coffee"], ["🥛", "la leche", "milk"], ["💧", "el agua", "water"], ["🍷", "el vino", "wine"], ["🏠", "la casa", "house"], ["🚗", "el coche", "car"], ["✈️", "el avión", "plane"], ["🚲", "la bicicleta", "bicycle"], ["🚌", "el autobús", "bus"], ["🌞", "el sol", "sun"], ["🌙", "la luna", "moon"], ["⭐", "la estrella", "star"], ["🌧️", "la lluvia", "rain"], ["❄️", "la nieve", "snow"], ["🌳", "el árbol", "tree"], ["🌸", "la flor", "flower"], ["🌊", "la ola", "wave"], ["🔥", "el fuego", "fire"], ["📚", "los libros", "books"], ["✏️", "el lápiz", "pencil"], ["📱", "el móvil", "phone"], ["💻", "la computadora", "computer"], ["⚽", "el fútbol", "soccer"], ["🎸", "la guitarra", "guitar"], ["🎂", "el pastel", "cake"], ["🎁", "el regalo", "gift"], ["👟", "las zapatillas", "sneakers"], ["👓", "las gafas", "glasses"], ["🔑", "la llave", "key"], ["⏰", "el reloj", "clock"], ["❤️", "el corazón", "heart"], ["👀", "los ojos", "eyes"], ["👂", "la oreja", "ear"], ["✋", "la mano", "hand"], ["😴", "dormir", "to sleep"], ["😂", "reír", "to laugh"], ["😢", "llorar", "to cry"], ["🏊", "nadar", "to swim"], ["🍳", "cocinar", "to cook"], ["💃", "bailar", "to dance"]];
 function startEmoji() {
-  const qs = shuffle(EMOJI).slice(0, 10).map(e => ({e, opts: shuffle([e[1], ...shuffle(EMOJI.filter(x => x !== e)).slice(0, 3).map(x => x[1])])}));
+  const qs = shuffle(EMOJI).slice(0, 10).map(e => ({e, opts: (() => { const others = EMOJI.filter(x => x !== e).map(x => [levD(headWord(e[1]), headWord(x[1])) + Math.random() * 2, x[1]]).sort((p, q) => p[0] - q[0]).map(x => x[1]); const real = [e[1], others[0], others[1]], taken = new Set(real), out = [...real]; real.forEach(r => twinsFor(r, 1, Math.random, taken, true).forEach(t => { taken.add(t); out.push(t); })); others.slice(2).forEach(o => { if (out.length < MC_N) out.push(o); }); return shuffle(out); })()}));
   const st = {qs, i: 0, right: 0, t0: Date.now(), done: null, last: null, pick: null};
   openSimple(() => { if (st.done) return `<div class="sheet"><button class="x" data-act="close">×</button>${st.done}<div class="row"><button class="btn gold" data-act="emoji">Play again</button><button class="btn ghost" data-act="games">More games</button></div></div>`; const q = st.qs[st.i]; return `<div class="sheet"><button class="x" data-act="close">×</button><div class="row between"><h2>Emoji</h2><span class="pts">${st.i + 1} of 10 · ${st.right} right</span></div><div class="emo" aria-label="${esc(q.e[2])}">${q.e[0]}</div><div class="choices">${q.opts.map((o, k) => `<button class="choice ${st.pick != null ? (o === q.e[1] ? "right" : o === st.pick ? "wrong" : "") : ""}" data-act="emoans" data-v="${esc(o)}" ${st.pick != null ? "disabled" : ""} lang="es"><kbd>${k + 1}</kbd>${esc(o)}</button>`).join("")}</div>${st.pick != null ? `<button class="btn gold big" data-act="emonext">${st.i < 9 ? "Next" : "Finish"}</button>` : ""}</div>`; }, {emo: st});
   S.ov.game = st;
@@ -1912,7 +2038,7 @@ document.addEventListener("keydown", e => {
   if (o.wordle && !o.wordle.over) { if (e.key === "Enter") { e.preventDefault(); wdType("enter"); } else if (e.key === "Backspace") { e.preventDefault(); wdType("back"); } else if (/^[a-zñ]$/i.test(e.key)) { e.preventDefault(); wdType(e.key.toLowerCase()); } return; }
   if (o.tf && !o.tf.done) { if (/^(v|arrowleft)$/i.test(e.key)) answerTF("1"); else if (/^(f|arrowright)$/i.test(e.key)) answerTF("0"); return; }
   if (o.gen && !o.gen.done) { if (/^e$/i.test(e.key)) answerGender("el"); else if (/^l$/i.test(e.key)) answerGender("la"); return; }
-  if (o.emo && !o.emo.done) { if (o.emo.pick == null && /^[1-4]$/.test(e.key)) { const btn = document.querySelectorAll("#ov .choice")[+e.key - 1]; if (btn) btn.click(); } else if (o.emo.pick != null && e.key === "Enter") nextEmoji(); }
+  if (o.emo && !o.emo.done) { if (o.emo.pick == null && /^[1-9]$/.test(e.key)) { const btn = document.querySelectorAll("#ov .choice")[+e.key - 1]; if (btn) btn.click(); } else if (o.emo.pick != null && e.key === "Enter") nextEmoji(); }
 });
 
 // ---------- Round 7: full dictionary with tenses (dict.js + dict-core.js load on first use) ----------
