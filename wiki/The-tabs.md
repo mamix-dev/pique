@@ -19,6 +19,9 @@ The daily head-to-head. Today's duel, both scores once you've both played, a cou
 ## Practice
 Two sections. **Practice**: spaced review, mistakes notebook, flashcards, daily workout, side units, focus trainers, level exams, games, speed round, verb drill, speaking, ear training, sentence dictation, listening and spelling, stories and dialogues, and the writing journal. **Reference**: dictionary, word bank, verb tables, grammar guide, pronunciation guide, idioms and sayings, phrasebook, culture and countries, and Media. See [Review and practice](Review-and-practice.md) and [Learning tools](Tools.md).
 
+## Dictionary
+Its own tab, so it's always one tap away. Type a Spanish word in any form (fueron, dímelo, españolas) and Pique finds the dictionary word, says which tense and person a verb is, and opens every tense. Type an English word and it lists matching words from your course. Buttons at the bottom open the word bank and the verb tables. On phones the tab bar shows Learn, Duel, Practice, Dictionary and Me; Media is still in Practice (Watch, listen, read) and in the Today's pick card on Learn. On a computer the sidebar shows all six.
+
 ## Media
 Free outside podcasts, YouTube channels, music, news, stories, books and word pages picked for each level. Everything is free and online; nothing needs a subscription or a purchase. It opens on your current level; tap A1 to C1 to browse the others. Links go to each source's own site.
 

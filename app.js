@@ -604,7 +604,8 @@ function renderMain() {
   if (!S.mine) { if (!S.ov) openWelcome(); m.innerHTML = ""; return; }
   try { ensureSideForSrs(); } catch (e) {}
   if (!S.ov) setTimeout(checkNewBadges, 400);
-  m.innerHTML = S.tab === "learn" ? viewLearn() : S.tab === "duel" ? viewDuel() : S.tab === "practice" ? viewPracticeHub() : S.tab === "media" ? viewMedia() : viewMe();
+  setTimeout(() => { if (S.tab === "dict" && S.dictQ && document.getElementById("lres")) { renderLookup(S.dictQ); renderCourseMatches(S.dictQ); } }, 0);
+  m.innerHTML = S.tab === "learn" ? viewLearn() : S.tab === "duel" ? viewDuel() : S.tab === "practice" ? viewPracticeHub() : S.tab === "media" ? viewMedia() : S.tab === "dict" ? viewDictTab() : viewMe();
 }
 function rivalStrip() {
   const r = rivals()[0];
@@ -701,6 +702,7 @@ function viewMe() {
   { const T = window.PIQUE_THEMES || [], cur = T.find(t => t.id === (d.theme || S.themeOn || "pique")) || T[0]; if (cur) h += `<button class="card tile" data-act="themes"><b>Theme: ${esc(cur.name)}</b><p>${T.length} color themes, from bright to dark. Yours only, your rival keeps theirs.</p></button>`; }
   { const bn = badgesOf(d).filter(b => b.on).length; h += `<button class="card tile" data-act="stats"><b>Stats</b><p>${d.xp || 0} XP, ${srsCount(1)} words learned, best streak ${bestStreakOf(d)}.</p></button><button class="card tile" data-act="badges"><b>Badges</b><p>${bn} of ${BADGES.length} earned.</p></button><button class="card tile" data-act="journal"><b>Writing journal</b><p>${(X().j || []).length} entries saved.</p></button><button class="card tile" data-act="display"><b>Display</b><p>Text size and reduced motion for this device.</p></button><button class="card tile" data-act="exams"><b>Certificates</b><p>${d.cert ? Object.keys(d.cert).length : 0} of ${LEVELS.length} level exams passed.</p></button><button class="card tile" data-act="backup"><b>Backup and restore</b><p>Download your progress as a file, or restore one.</p></button><button class="card tile" data-act="shortcuts"><b>Keyboard shortcuts</b><p>Press ? any time on a computer.</p></button><button class="card tile" data-act="reminder"><b>Daily reminder</b><p>Add a repeating reminder to your phone's calendar.</p></button>`; }
   h += `<button class="card tile" data-act="listentoggle"><b>Listening: ${listenPaused() ? "off until " + hhmm(noListenUntil()) : "on"}</b><p>${listenPaused() ? "Tap to turn listening questions and sounds back on now." : "Tap if you can't listen right now. Pique skips audio questions and stays quiet for an hour."}</p></button>`;
+  h += `<button class="card tile" data-act="appicons"><b>App icon: ${esc(iconName(curIcon()))}</b><p>${PIQUE_ICONS.length} home-screen icons to pick from.</p></button>`;
   h += `<button class="card tile" data-act="sfx"><b>Sound effects: ${sfxOn() ? "on" : "off"}</b><p>Tap to turn ${sfxOn() ? "off" : "on"} the dings for right and wrong answers.</p></button>`;
   h += `<button class="card tile" data-act="placement"><b>Placement test</b><p>Skip ahead past everything you already know.</p></button>`;
   h += `<section class="card"><h3>Playing with your partner</h3><p>Each of you signs in with your own username and password, so progress is kept per person. Send your partner this site's address and their login. Anyone can change their own password here.</p>${S.local ? "" : `<div class="row"><button class="btn ghost" data-act="pw">Change password</button><button class="btn ghost" data-act="signout">Sign out</button></div><p class="small">Signed in as ${esc(S.login || "")}</p>`}</section>`;
@@ -2164,6 +2166,42 @@ function openConj(lemma) {
     openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Conjugation</p><h2 lang="es">${esc(F.lemma)}</h2><p class="sub">${esc(F.en)}</p><div class="vmeta"><span><b>Gerund:</b> <button class="lnk" data-act="say" data-v="${esc(F.ger)}">${esc(F.ger)}</button></span> · <span><b>Past participle:</b> <button class="lnk" data-act="say" data-v="${esc(F.pp)}">${esc(F.pp)}</button></span> · <span><b>Command (tú):</b> <button class="lnk" data-act="say" data-v="${esc(F.imp)}">${esc(F.imp)}</button></span></div><div class="vts">${VB.tenses.map(t => `<div class="vt"><h4>${esc(t.name)} <small>${esc(t.es)}</small></h4><p class="small">${esc(t.use)}</p><table>${F.tenses[t.id].map((f, i) => `<tr><td class="pp">${esc(P[i])}</td><td lang="es"><button class="lnk" data-act="say" data-v="${esc(f)}">${esc(f)}</button></td></tr>`).join("")}</table></div>`).join("")}<div class="vt"><h4>Perfect tenses <small>Tiempos compuestos</small></h4><p class="small">haber + ${esc(F.pp)}</p><table><tr><td class="pp">present perfect</td><td lang="es">he ${esc(F.pp)}</td></tr><tr><td class="pp">pluperfect</td><td lang="es">había ${esc(F.pp)}</td></tr><tr><td class="pp">future perfect</td><td lang="es">habré ${esc(F.pp)}</td></tr><tr><td class="pp">conditional perfect</td><td lang="es">habría ${esc(F.pp)}</td></tr></table></div></div></div>`, {back});
   });
 }
+// ---------- App icons ----------
+const PIQUE_ICONS = [["clasico", "Clásico"], ["noche", "Noche"], ["sol", "Sol"], ["selva", "Selva"], ["oceano", "Océano"], ["rosa", "Rosa"], ["mono", "Mono"], ["crema", "Crema"], ["morado", "Morado"], ["duo", "Dúo"], ["enie", "Eñe"], ["exclama", "¡Ya!"]];
+function curIcon() { try { const v = localStorage.getItem("pique-icon"); return PIQUE_ICONS.some(i => i[0] === v) ? v : "clasico"; } catch (e) { return "clasico"; } }
+function iconName(id) { const f = PIQUE_ICONS.find(i => i[0] === id); return f ? f[1] : id; }
+function applyIcon(id) {
+  try { localStorage.setItem("pique-icon", id); } catch (e) {}
+  const set = (sel, href) => { const l = document.querySelector(sel); if (l) l.setAttribute("href", href); };
+  set('link[rel="apple-touch-icon"]', "icons/alt/" + id + "-180.png");
+  set('link[rel="manifest"]', id === "clasico" ? "manifest.webmanifest" : "manifest-" + id + ".webmanifest");
+  set('link[rel="icon"][type="image/png"]', "icons/alt/" + id + "-192.png");
+}
+function openIcons() {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const home = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  openSimple(() => { const cur = curIcon(); return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>App icon</h2><p class="small">Pick the icon you want on your home screen.</p><div class="icongrid">${PIQUE_ICONS.map(([id, n]) => `<button class="iconpick ${id === cur ? "on" : ""}" data-act="pickicon" data-v="${id}" aria-label="${esc(n)}"><img src="icons/alt/${id}-192.png" alt="" width="72" height="72"><span>${esc(n)}</span></button>`).join("")}</div>
+<h3>Putting it on your home screen</h3><p class="small">Phones only read a web app's icon when you add it to the home screen, so a new icon needs one quick re-add. Your progress is saved to your account, so nothing is lost: you just sign in again on the new icon.</p>
+<ol class="steps small"><li>Pick an icon above.</li>${home ? `<li>Tap <a href="./?icon=${cur}" target="_blank" rel="noopener">open Pique in ${ios ? "Safari" : "your browser"}</a>. The icon you picked comes with it.</li>` : ""}<li>${ios ? "In Safari, tap Share, then Add to Home Screen, then Add." : "In your browser's menu, tap Add to Home screen or Install app."}</li><li>Remove the old Pique icon: press and hold it, then ${ios ? "Remove App, then Delete from Home Screen" : "Remove or Uninstall"}.</li><li>Open the new icon and sign in. Everything comes back.</li></ol></div>`; }, {icons: true});
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-act]"); if (!b) return;
+  if (b.dataset.act === "appicons") { openIcons(); }
+  else if (b.dataset.act === "pickicon") { applyIcon(b.dataset.v); toast("Icon set to " + iconName(b.dataset.v) + ". Re-add Pique to your home screen to see it."); renderOv(); }
+});
+// ---------- Dictionary tab ----------
+function viewDictTab() {
+  loadDict();
+  const q = S.dictQ || "";
+  return `<h2 class="sect">Dictionary</h2><p class="small">Type a Spanish word in any form (fueron, dímelo, españolas) or an English word. Pique finds the dictionary word, says which tense and person a verb is, and shows every tense.</p><input id="lq" class="bigq" type="search" placeholder="Type a word in Spanish or English" autocomplete="off" autocapitalize="off" lang="es" value="${esc(q)}"><div id="lres" class="lres"></div><div id="lcourse"></div><div class="row dtools"><button class="btn ghost" data-act="dict">Word bank</button><button class="btn ghost" data-act="verbs">Verb tables</button></div>`;
+}
+function renderCourseMatches(q) {
+  const box = document.getElementById("lcourse"); if (!box) return;
+  const t = strip(q.trim()); if (t.length < 2) { box.innerHTML = ""; return; }
+  const all = ITEMS.concat(cardItems()).filter(i => i.kind !== "s" && (strip(i.es).includes(t) || strip(i.en).includes(t)));
+  const seen = new Set(), list = all.filter(i => !seen.has(i.es) && seen.add(i.es)).slice(0, 25);
+  box.innerHTML = list.length ? `<h3 class="sect">From your course</h3><ul class="wbl">${list.map(i => `<li class="wb"><button class="spk" data-act="say" data-v="${esc(i.es)}" aria-label="Play">▶</button><div><b lang="es">${esc(i.es)}</b><small>${esc(i.en)}${i.u ? " · " + esc(i.u.t) : " · my word"}</small></div></li>`).join("")}</ul>` : `<p class="small">No course words match "${esc(q.trim())}" yet.</p>`;
+}
 function openLookup() {
   const st = {q: ""};
   openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Dictionary</h2><p class="small">Type any Spanish word, in any form: fueron, dímelo, españolas. Pique finds the dictionary word, says which tense and person a verb is, and shows every tense.</p><input id="lq" type="search" placeholder="Type a Spanish word" autocomplete="off" autocapitalize="off" lang="es"><div id="lres" class="lres"></div></div>`, {lookup: st});
@@ -2177,7 +2215,7 @@ function renderLookup(q) {
   const rs = lookupWord(w);
   box.innerHTML = `<div class="gloss static"><b lang="es" class="gw">${esc(w)}</b> <button class="spk" data-act="say" data-v="${esc(w)}" aria-label="Play">▶</button>${readingsHtml(w, rs)}</div>`;
 }
-document.addEventListener("input", e => { if (e.target && e.target.id === "lq") renderLookup(e.target.value); });
+document.addEventListener("input", e => { if (e.target && e.target.id === "lq") { if (S.tab === "dict" && !S.ov) S.dictQ = e.target.value; renderLookup(e.target.value); renderCourseMatches(e.target.value); } });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, v = b.dataset.v;
