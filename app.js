@@ -117,7 +117,7 @@ function mergePlayer(base, extra) {
 function mergeSrs(base, extra) {
   const m = Object.assign({}, base || {});
   Object.entries(extra || {}).forEach(([id, v]) => {
-    if (id === "_x") { const bx = m._x || {}, ex = v || {}; m._x = Object.assign({}, ex, bx, {fav: [...new Set([...(bx.fav || []), ...(ex.fav || [])])], m: Object.assign({}, ex.m || {}, bx.m || {}), cards: [...(bx.cards || [])]}); m._x.st = Object.assign({}, ex.st || {}, bx.st || {}); Object.keys(ex.st || {}).forEach(k => { m._x.st[k] = Math.max(m._x.st[k] || 0, ex.st[k] || 0); }); m._x.j = [...(bx.j || [])]; (ex.j || []).forEach(e => { if (e && !m._x.j.some(y => y.d === e.d && y.t === e.t)) m._x.j.push(e); }); m._x.j = m._x.j.slice(0, 40); (ex.cards || []).forEach(c => { if (c && !m._x.cards.some(y => y.id === c.id)) m._x.cards.push(c); }); return; }
+    if (id === "_x") { const bx = m._x || {}, ex = v || {}; m._x = Object.assign({}, ex, bx, {fav: [...new Set([...(bx.fav || []), ...(ex.fav || [])])], m: Object.assign({}, ex.m || {}, bx.m || {}), cards: [...(bx.cards || [])], fc: Array.isArray(bx.fc) ? [...bx.fc] : [...(ex.fc || [])]}); m._x.st = Object.assign({}, ex.st || {}, bx.st || {}); Object.keys(ex.st || {}).forEach(k => { m._x.st[k] = Math.max(m._x.st[k] || 0, ex.st[k] || 0); }); m._x.j = [...(bx.j || [])]; (ex.j || []).forEach(e => { if (e && !m._x.j.some(y => y.d === e.d && y.t === e.t)) m._x.j.push(e); }); m._x.j = m._x.j.slice(0, 40); (ex.cards || []).forEach(c => { if (c && !m._x.cards.some(y => y.id === c.id)) m._x.cards.push(c); }); return; }
     const b = m[id]; if (!b || (Array.isArray(v) && Array.isArray(b) && v[0] > b[0])) m[id] = v;
   });
   return m;
@@ -222,17 +222,22 @@ async function say(text, slow) {
   if (S.tts) { try { await S.tts.speak(text, {language: "es", rate: slow ? 0.75 : 0.95}); return; } catch (e) { if (e && e.code === "not_granted") S.tts = null; } }
   try { const u = new SpeechSynthesisUtterance(text); u.lang = esVoice ? esVoice.lang : "es-MX"; if (esVoice) u.voice = esVoice; u.rate = slow ? 0.7 : 0.92; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { toast("Audio isn't available on this device."); }
 }
-const REC = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Apple doesn't offer speech recognition to home-screen web apps (only to Safari tabs), so skip it there.
+const IOS_HOME = (() => { try { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); return navigator.standalone === true || (ios && window.matchMedia && matchMedia("(display-mode: standalone)").matches); } catch (e) { return false; } })();
+const REC = IOS_HOME ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
 function speakOK() { return !!REC && !S.speechOff && !(S.noSpeakUntil > Date.now()); }
 function listen(onText, onEnd) {
   let r;
   try { r = new REC(); } catch (e) { S.speechOff = true; onEnd("unavailable"); return null; }
   r.lang = "es-MX"; r.interimResults = false; r.maxAlternatives = 4;
-  let got = false;
-  r.onresult = ev => { got = true; const alts = Array.from(ev.results[0]).map(a => a.transcript); onText(alts); };
-  r.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "audio-capture" || ev.error === "service-not-allowed") { S.speechOff = true; onEnd("unavailable"); } else onEnd(ev.error); };
-  r.onend = () => { if (!got) onEnd("nothing"); };
-  try { r.start(); } catch (e) { onEnd("unavailable"); return null; }
+  let got = false, done = false, wd = null;
+  const end = why => { if (done) return; done = true; clearTimeout(wd); onEnd(why); };
+  r.onresult = ev => { if (done) return; got = true; done = true; clearTimeout(wd); const alts = Array.from(ev.results[0]).map(a => a.transcript); onText(alts); };
+  r.onerror = ev => { if (["not-allowed", "audio-capture", "service-not-allowed", "network", "aborted", "language-not-supported"].includes(ev.error)) { S.speechOff = true; end("unavailable"); } else end(ev.error); };
+  r.onend = () => { if (!got) end("nothing"); };
+  // Never leave the mic stuck on "Listening...": give up after 12 seconds and switch to checking yourself.
+  wd = setTimeout(() => { S.speechOff = true; end("unavailable"); try { r.abort(); } catch (e) {} }, 12000);
+  try { r.start(); } catch (e) { S.speechOff = true; end("unavailable"); return null; }
   return r;
 }
 
@@ -474,6 +479,7 @@ function curQ() { return S.ov.queue[S.ov.idx]; }
 function grade(result) {
   const o = S.ov, q = curQ();
   if (o.state !== "ask") return;
+  if (result.ok && o.peekQ === q) result = Object.assign({}, result, {ok: false, peek: true});
   const firstTime = !(q.item.id in o.first);
   const ms = Date.now() - o.qT0;
   o.state = "fb"; o.fb = result;
@@ -679,7 +685,7 @@ function viewPractice() {
   const L = LEVELS[lv - 1];
   const tiles = [
     ["review", "Spaced review", due ? due + " words are due. Reviewing right before you forget locks them in." : "All caught up. Extra review drills your weakest words."],
-    ["speakdrill", "Speaking", speakOK() ? "Say words and sentences out loud. Your phone checks your pronunciation." : "Say it out loud, then compare. Voice checking works in Chrome, Edge or Safari."],
+    ["speakdrill", "Speaking", speakOK() ? "Say words and sentences out loud. Your phone checks your pronunciation." : IOS_HOME ? "Say it out loud, then compare. For voice checking on iPhone, open Pique in Safari instead of from the home screen." : "Say it out loud, then compare. Voice checking works in Chrome, Edge or Safari."],
     ["listendrill", "Listening and spelling", audioOK() ? "Hear a word, then type it. Accents count." : "Audio isn't available on this device."],
     ["read", "Reading: " + L.read.title, "A short story at your level with questions. Tap to hear it read aloud."],
     ["write", "Writing", "Write a few sentences on a prompt, read them aloud, then check verbs, agreement and accents."],
@@ -703,7 +709,7 @@ function viewMe() {
 }
 
 // ---------- Rendering: overlay ----------
-function closeOv() { S.ov = null; $("#ov").hidden = true; $("#ov").innerHTML = ""; document.body.classList.remove("lock"); renderMain(); }
+function closeOv() { if (S.ov && S.ov.back) { S.ov = S.ov.back; return renderOv(); } S.ov = null; $("#ov").hidden = true; $("#ov").innerHTML = ""; document.body.classList.remove("lock"); renderMain(); }
 function renderOv() {
   const o = S.ov, el = $("#ov");
   if (!o) { el.hidden = true; return; }
@@ -722,21 +728,23 @@ function viewUnitSheet() {
   ${st === "locked" ? `<p class="small">This unit is locked. Already know it? Pass the test to jump here.</p><button class="btn gold big" data-act="testout" data-v="${u.id}">Test out (8 of 10 to pass)</button>` :
     `<button class="btn gold big" data-act="lesson" data-v="${u.id}">${st === "done" ? "Practice again" : "Start lesson " + Math.min(les + 1, 2) + " of 2"}</button>${st !== "done" ? `<button class="btn ghost big" data-act="testout" data-v="${u.id}">I know this, test out</button>` : ""}`}</div>`;
 }
+const TIMED_K = ["duel", "speed", "crace"], GRADED_K = ["exam", "leveltest", "placement", "test"];
+function qTap(text) { const o = S.ov; if (!o || TIMED_K.includes(o.kind) || (o.state === "ask" && GRADED_K.includes(o.kind))) return esc(text); return `<span class="qtap" lang="es">${tapText(String(text))}</span>`; }
 function qPrompt(q) {
   const i = q.item, play = `<button class="spk lg" data-act="say" data-v="${esc(i.es)}" aria-label="Play">▶</button><button class="spk" data-act="sayslow" data-v="${esc(i.es)}" aria-label="Play slowly">🐢</button>`;
   switch (q.type) {
-    case "mcR": return `<p class="ql">What does this mean?</p><div class="big">${play.split("</button>")[0]}</button><span>${esc(i.es)}</span></div>`;
+    case "mcR": return `<p class="ql">What does this mean?</p><div class="big">${play.split("</button>")[0]}</button><span>${qTap(i.es)}</span></div>`;
     case "mcP": return `<p class="ql">How do you say this in Spanish?</p><div class="big"><span>${esc(i.en)}</span></div>`;
     case "listen": return `<p class="ql">Listen. What does it mean?</p><div class="big center">${play}</div>`;
     case "dictado": return `<p class="ql">Listen and type what you hear</p><div class="big center">${play}</div>`;
     case "type": return `<p class="ql">Write this in Spanish</p><div class="big"><span>${esc(i.en)}</span></div>`;
-    case "cloze": case "clozeType": return `<p class="ql">Fill in the blank</p><div class="big cloze">${esc(i.tpl).replace("___", `<u>${q.type === "cloze" && S.ov.state === "fb" ? esc(i.ans) : "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"}</u>`)}</div><p class="hint">${esc(i.en)}</p>`;
+    case "cloze": case "clozeType": return `<p class="ql">Fill in the blank</p><div class="big cloze">${String(i.tpl).split("___").map(qTap).join(`<u>${q.type === "cloze" && S.ov.state === "fb" ? esc(i.ans) : "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"}</u>`)}</div><p class="hint">${esc(i.en)}</p>`;
     case "build": return `<p class="ql">Build this sentence in Spanish</p><div class="big"><span>${esc(i.en)}</span></div>`;
     case "translate": return `<p class="ql">Translate into Spanish</p><div class="big"><span>${esc(i.en)}</span></div>`;
     case "pair": return `<p class="ql">Listen. Which word did you hear?</p><div class="big center"><button class="spk lg" data-act="say" data-v="${esc(i.es)}" aria-label="Play">▶</button><button class="spk" data-act="sayslow" data-v="${esc(i.es)}" aria-label="Play slowly">🐢</button></div>`;
     case "dictS": return `<p class="ql">Listen and type the whole sentence</p><div class="big center"><button class="spk lg" data-act="say" data-v="${esc(i.es)}" aria-label="Play">▶</button><button class="spk" data-act="sayslow" data-v="${esc(i.es)}" aria-label="Play slowly">🐢</button></div>`;
-    case "conj": return `<p class="ql">Conjugate</p><div class="big"><span lang="es">${esc(i.verb)}</span></div><p class="hint"><b>${esc(i.person)}</b> · ${esc(i.tense.name)} · ${esc(i.en)}</p>`;
-    case "speak": { const showEs = i.lv <= 3 || i.kind === "v"; return `<p class="ql">Say it out loud in Spanish</p><div class="big">${showEs ? play.split("</button>")[0] + "</button>" : ""}<span>${esc(showEs ? i.es : i.en)}</span></div>${showEs ? `<p class="hint">${esc(i.en)}</p>` : `<details class="hint"><summary>Show a hint</summary>${esc(i.es.split(" ").slice(0, 2).join(" "))}...</details>`}`; }
+    case "conj": return `<p class="ql">Conjugate</p><div class="big"><span lang="es">${qTap(i.verb)}</span></div><p class="hint"><b>${esc(i.person)}</b> · ${esc(i.tense.name)} · ${esc(i.en)}</p>`;
+    case "speak": { const showEs = i.lv <= 3 || i.kind === "v"; return `<p class="ql">Say it out loud in Spanish</p><div class="big">${showEs ? play.split("</button>")[0] + "</button>" : ""}<span>${showEs ? qTap(i.es) : esc(i.en)}</span></div>${showEs ? `<p class="hint">${esc(i.en)}</p>` : `<details class="hint"><summary>Show a hint</summary>${esc(i.es.split(" ").slice(0, 2).join(" "))}...</details>`}`; }
   }
 }
 function qInput(q) {
@@ -746,7 +754,7 @@ function qInput(q) {
   if (q.type === "speak") {
     if (fb) return o.heard ? `<p class="heard">I heard: “${esc(o.heard)}”</p>` : "";
     if (speakOK()) return `<div class="mic"><button class="micbtn ${o.listening ? "live" : ""}" data-act="mic" aria-label="Tap and speak">${o.listening ? "Listening..." : "Tap and speak"}</button><button class="link" data-act="selfcheck">I can't use the mic, let me check myself</button><button class="link" data-act="skipspeak">I can't talk right now</button></div>`;
-    return `<div class="mic"><p class="small">Say it out loud, then reveal the answer and be honest.</p><button class="btn ghost" data-act="selfcheck">I said it, show me</button><button class="link" data-act="skipspeak">I can't talk right now</button></div>`;
+    return `<div class="mic"><p class="small">Say it out loud, then reveal the answer and be honest.${IOS_HOME ? " On iPhone, Apple only allows voice checking when Pique is open in Safari, not from the home screen." : ""}</p><button class="btn ghost" data-act="selfcheck">I said it, show me</button><button class="link" data-act="skipspeak">I can't talk right now</button></div>`;
   }
   return `<form class="typed" data-act="submit"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" lang="es" ${fb ? "disabled" : "autofocus"} placeholder="Type in Spanish" autocorrect="off" name="ans-${o.idx}" value="${esc(o.typedFor === o.idx ? (o.typed || "") : "")}"><div class="accents">${["á", "é", "í", "ó", "ú", "ñ", "ü", "¿", "¡"].map(a => `<button type="button" class="acc" data-act="acc" data-v="${a}" ${fb ? "disabled" : ""}>${a}</button>`).join("")}</div></form>`;
 }
@@ -770,11 +778,11 @@ function viewSession() {
   } else {
     const r = o.fb, i = q.item;
     const correct = q.choices ? q.answer : (q.type === "clozeType" ? i.es : q.type === "type" || q.type === "dictado" ? i.es : i.es);
-    foot = `<div class="fb ${r.ok ? "ok" : "no"}"><div><b>${r.ok ? (r.near ? "Almost. Watch the accents." : pick(["¡Correcto!", "¡Eso es!", "¡Perfecto!", "¡Genial!"])) + (r.gain ? ` <span class="gain">+${r.gain}</span>` : "") : "Correct answer:"}</b>${!r.ok || r.near ? `<p class="ans">${esc(correct)}</p>` : ""}${q.item.kind === "s" && q.type !== "cloze" ? `<p class="small">${esc(i.en)}</p>` : ""}${i.why ? `<p class="why">${esc(i.why)}</p>` : ""}${r.ok ? "" : (["type", "clozeType", "translate", "dictado", "build", "conj", "dictS"].includes(q.type) ? `<button class="link" data-act="override">I was right, count it</button>` : "")}</div><button class="btn ${r.ok ? "green" : "red"} big" data-act="next" autofocus>Continue</button></div>`;
+    foot = `<div class="fb ${r.ok ? "ok" : "no"}"><div><b>${r.ok ? (r.near ? "Almost. Watch the accents." : pick(["¡Correcto!", "¡Eso es!", "¡Perfecto!", "¡Genial!"])) + (r.gain ? ` <span class="gain">+${r.gain}</span>` : "") : "Correct answer:"}</b>${r.peek ? `<p class="small">You looked this word up, so it counts as practice and comes back later.</p>` : ""}${!r.ok || r.near ? `<p class="ans">${["mcR", "listen", "pair"].includes(q.type) ? esc(correct) : qTap(correct)}</p>` : ""}${q.item.kind === "s" && q.type !== "cloze" ? `<p class="small">${esc(i.en)}</p>` : ""}${i.why ? `<p class="why">${esc(i.why)}</p>` : ""}${r.ok ? "" : (["type", "clozeType", "translate", "dictado", "build", "conj", "dictS"].includes(q.type) ? `<button class="link" data-act="override">I was right, count it</button>` : "")}</div><button class="btn ${r.ok ? "green" : "red"} big" data-act="next" autofocus>Continue</button></div>`;
   }
   const timer = (o.kind === "speed" || o.kind === "crace") ? `<span class="pts">${Math.max(0, Math.ceil((o.deadline - Date.now()) / 1000))}s · ${o.right} right</span>` : o.kind === "duel" ? `<span class="pts">${o.score.toLocaleString()} pts</span>` : (o.combo >= 3 ? `<span class="pts">${o.combo} in a row</span>` : "");
   const kh = q.choices ? "Keys: number keys to answer, Enter to continue, Esc to quit" : q.type === "build" ? "Keys: 1 to 9 picks a word, Backspace removes, Enter checks" : q.type === "speak" ? "Keys: Space to speak, Enter to continue" : ["listen", "dictado", "pair", "dictS"].includes(q.type) ? "Keys: Ctrl+Space replays, Enter checks" : "Keys: Enter checks, Enter again continues";
-  return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}<button class="lsn ${listenPaused() ? "off" : ""}" data-act="${listenPaused() ? "listenon" : "skiplisten"}" aria-label="${listenPaused() ? "Turn listening back on" : "I can't listen right now"}" title="${listenPaused() ? "Listening is off. Tap to turn it back on" : "I can't listen right now"}">🎧<span>${listenPaused() ? "Off" : "Can't listen"}</span></button></div><div class="qbody">${qPrompt(q)}${qInput(q)}${o.state === "ask" && LISTEN_T.includes(q.type) ? `<button class="link nolisten" data-act="skiplisten">I can't listen right now</button>` : ""}</div><div class="sfoot">${foot}</div></div>`;
+  return `<div class="sess"><p class="keys">${kh}</p><div class="stop"><button class="x" data-act="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${timer}<button class="lsn ${listenPaused() ? "off" : ""}" data-act="${listenPaused() ? "listenon" : "skiplisten"}" aria-label="${listenPaused() ? "Turn listening back on" : "I can't listen right now"}" title="${listenPaused() ? "Listening is off. Tap to turn it back on" : "I can't listen right now"}">🎧<span>${listenPaused() ? "Off" : "Can't listen"}</span></button></div><div class="qbody">${qPrompt(q)}${qInput(q)}<div id="gloss" class="gloss" hidden></div>${o.state === "ask" && LISTEN_T.includes(q.type) ? `<button class="link nolisten" data-act="skiplisten">I can't listen right now</button>` : ""}</div><div class="sfoot">${foot}</div></div>`;
 }
 
 // ---------- Typed answer checking ----------
@@ -1034,7 +1042,7 @@ function viewPracticeHub() {
   h += t("games", "Games", "13 games: a daily word puzzle you both play, word search, memory, falling words, el or la, emoji, conjugation race and more.");
   h += t("speed", "Speed round", "60 seconds, as many right as you can. " + (best ? "Your best: " + best + "." : "Set your first record."));
   h += t("verbdrill", "Verb drill", "Type the right form: tener, nosotros, preterite. Tenses unlock with your level.");
-  h += t("speakdrill", "Speaking", speakOK() ? "Say words and sentences out loud. Your phone checks your pronunciation." : "Say it out loud, then compare. Voice checking works in Chrome, Edge or Safari.");
+  h += t("speakdrill", "Speaking", speakOK() ? "Say words and sentences out loud. Your phone checks your pronunciation." : IOS_HOME ? "Say it out loud, then compare. For voice checking on iPhone, open Pique in Safari instead of from the home screen." : "Say it out loud, then compare. Voice checking works in Chrome, Edge or Safari.");
   h += t("pairs", "Ear training", "Pero or perro? Hablo or habló? Hear one word and pick which it was.");
   h += t("dicts", "Sentence dictation", "Hear a whole sentence and type it. Great for listening and spelling together.");
   h += t("listendrill", "Listening and spelling", audioOK() ? "Hear a word, then type it. Accents count." : "Audio isn't available on this device.");
@@ -1279,6 +1287,7 @@ document.addEventListener("click", e => {
   if (a === "reminder") return openReminder();
   if (a === "nudge") { const r = rivals()[0]; if (!r) return; const lines = ["¡Despierta! Te estoy ganando hoy.", "¿Dónde estás? El duelo te espera.", "Hoy no has practicado... ¡vamos!", "Tu racha te echa de menos."]; saveMe(d => { d.taunt = {text: pick(lines), at: Date.now()}; }); toast("Nudge sent to " + nameOf(r.id, r.d) + "."); return; }
   if (a === "tapword") {
+    const so = S.ov; if (so && so.type === "session" && so.state === "ask" && ["mcR", "conj"].includes(curQ().type)) so.peekQ = curQ();
     showGloss(v);
     return;
   }
@@ -1570,6 +1579,7 @@ function cleanBackup(obj) {
     if (x.m && typeof x.m === "object") cx.m = Object.fromEntries(Object.entries(x.m).filter(([id, v]) => ITEM[id] && Array.isArray(v)).map(([id, v]) => [id, v.slice(0, 3).map(num)]));
     if (Array.isArray(x.cards)) cx.cards = x.cards.filter(c => c && typeof c.es === "string" && typeof c.en === "string").slice(0, 300).map(c => ({id: String(c.id || "my." + Math.random().toString(36).slice(2, 8)).slice(0, 30), es: c.es.slice(0, 80), en: c.en.slice(0, 80), b: num(c.b), d: num(c.d)}));
     if (x.st && typeof x.st === "object") cx.st = keepNums(x.st);
+    if (Array.isArray(x.fc)) cx.fc = x.fc.filter(id => typeof id === "string" && /^[a-z]{2,4}$/.test(id)).slice(0, 40);
     if (Array.isArray(x.j)) cx.j = x.j.filter(e => e && typeof e.t === "string").slice(0, 40).map(e => ({d: String(e.d || "").slice(0, 10), p: String(e.p || "").slice(0, 200), t: e.t.slice(0, 1500)}));
     srs._x = cx;
   }
@@ -1694,21 +1704,33 @@ function topicTile(c, tp) {
   const status = (p.l || 0) >= 2 ? "✓ Finished" : p.l ? "1 of 2 lessons" : lv > my ? "Above your level, try it anyway" : "Not started";
   return `<button class="card tile topic ${(p.l || 0) >= 2 ? "done" : ""}" data-act="sidetopic" data-v="${esc(id)}"><span class="lvtag" style="--lc:var(--l${lv})">${esc(LEVELS[lv - 1].cefr)}</span><b lang="es">${esc(t)}</b><p>${esc(e)} · ${esc(status)}</p></button>`;
 }
+function favCats() { const x = X(); x.fc = Array.isArray(x.fc) ? x.fc : []; return x.fc; }
+function sideFilterChips(st) {
+  const fc = favCats();
+  const cats = [["*", "★ My subjects" + (fc.length ? " (" + fc.length + ")" : "")], ["", "All"]].concat(sideCats().map(c => [c.id, (fc.includes(c.id) ? "★ " : "") + c.e]));
+  const lvs = [[0, "Any level"]].concat(LEVELS.map((L, i) => [i + 1, L.cefr]));
+  return `<p class="flab">Subject</p><div class="chips">${cats.map(([k, n]) => `<button class="chip ${st.c === k ? "on" : ""}" data-act="sidecat" data-v="${k}">${esc(n)}</button>`).join("")}</div><p class="flab">Level</p><div class="chips">${lvs.map(([k, n]) => `<button class="chip ${(st.lv || 0) === k ? "on" : ""}" data-act="sidelv" data-v="${k}">${esc(n)}</button>`).join("")}</div>`;
+}
 function sideListHtml(st) {
-  const q = strip(st.q || "");
+  const q = strip(st.q || ""), fc = favCats();
   let h = "", count = 0;
+  if (st.c === "*" && !fc.length && !q) return `<p class="small">You haven't picked any subjects yet. Tap ☆ next to a subject's name to add it here.</p>`;
   sideCats().forEach(c => {
-    if (st.c && st.c !== c.id && !q) return;
-    const ts = c.topics.filter(tp => !q || strip(tp[1] + " " + tp[2] + " " + c.t + " " + c.e).includes(q));
+    if (!q && st.c === "*" && !fc.includes(c.id)) return;
+    if (!q && st.c && st.c !== "*" && st.c !== c.id) return;
+    const ts = c.topics.filter(tp => (!q || strip(tp[1] + " " + tp[2] + " " + c.t + " " + c.e).includes(q)) && (!st.lv || tp[3] === st.lv));
     if (!ts.length) return;
     count += ts.length;
-    h += `<h3 class="scat">${esc(c.e)} <small lang="es">${esc(c.t)}</small></h3><div class="pgrid">${ts.map(tp => topicTile(c, tp)).join("")}</div>`;
+    const on = fc.includes(c.id);
+    h += `<h3 class="scat">${esc(c.e)} <small lang="es">${esc(c.t)}</small> <button class="star ${on ? "on" : ""}" data-act="sidefav" data-v="${c.id}" aria-pressed="${on}" aria-label="${on ? "Remove from" : "Add to"} my subjects">${on ? "★" : "☆"}</button></h3><div class="pgrid">${ts.map(tp => topicTile(c, tp)).join("")}</div>`;
   });
-  return h || `<p class="small">No topics match “${esc(st.q)}”. Try another word, in English or Spanish.</p>`;
+  if (h) return h;
+  if (st.lv && !q) return `<p class="small">No ${esc(LEVELS[st.lv - 1].cefr)} topics here. Try another level.</p>`;
+  return `<p class="small">No topics match “${esc(st.q)}”. Try another word, in English or Spanish.</p>`;
 }
 function openSide(cat) {
-  const st = {q: "", c: cat || ""};
-  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Side units</h2><p class="small">${sideTopicCount()} optional topics, each with words, phrases, two lessons and a reading. Tagged by level. They never change your main path, and their words join your spaced review.</p><input id="sq" type="search" placeholder="Search topics: soccer, filosofía, coding..." autocomplete="off" value="${esc(st.q)}"><div class="chips">${[["", "All"]].concat(sideCats().map(c => [c.id, c.e])).map(([k, n]) => `<button class="chip ${st.c === k ? "on" : ""}" data-act="sidecat" data-v="${k}">${esc(n)}</button>`).join("")}</div><div id="sidelist">${sideListHtml(st)}</div></div>`, {sidelist: st});
+  const st = {q: "", c: cat || (favCats().length ? "*" : ""), lv: 0};
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Side units</h2><p class="small">${sideTopicCount()} optional topics, each with words, phrases, two lessons and a reading. Tagged by level. They never change your main path, and their words join your spaced review.</p><input id="sq" type="search" placeholder="Search topics: soccer, filosofía, coding..." autocomplete="off" value="${esc(st.q)}"><div id="sidefilt">${sideFilterChips(st)}</div><div id="sidelist">${sideListHtml(st)}</div></div>`, {sidelist: st});
 }
 function openSideTopic(id) {
   const m = /^x\.([a-z]+)\.([a-z0-9]+)$/.exec(id || ""); if (!m) return;
@@ -1745,7 +1767,17 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, v = b.dataset.v, o = S.ov;
   if (a === "side") return openSide(v || "");
-  if (a === "sidecat") { if (o && o.sidelist) { o.sidelist.c = v; o.sidelist.q = ""; const q = document.getElementById("sq"); if (q) q.value = ""; document.querySelectorAll("[data-act=sidecat]").forEach(x => x.classList.toggle("on", x.dataset.v === v)); const L = document.getElementById("sidelist"); if (L) L.innerHTML = sideListHtml(o.sidelist); } return; }
+  if (a === "sidecat" || a === "sidelv" || a === "sidefav") {
+    if (o && o.sidelist) {
+      const st = o.sidelist;
+      if (a === "sidecat") { st.c = v; st.q = ""; const q = document.getElementById("sq"); if (q) q.value = ""; }
+      if (a === "sidelv") st.lv = +v || 0;
+      if (a === "sidefav") { const fc = favCats(), i = fc.indexOf(v); if (i >= 0) fc.splice(i, 1); else fc.push(v); saveSrs(); toast(i >= 0 ? "Removed from your subjects." : "Added to your subjects."); }
+      const F = document.getElementById("sidefilt"); if (F) F.innerHTML = sideFilterChips(st);
+      const L = document.getElementById("sidelist"); if (L) L.innerHTML = sideListHtml(st);
+    }
+    return;
+  }
   if (a === "sidetopic") return openSideTopic(v);
   if (a === "sidelesson") return startSideLesson(v);
   if (a === "sideread") return openSideRead(v);
@@ -2078,8 +2110,8 @@ function openConj(lemma) {
     if (!ok) { toast("The dictionary couldn't load. Check your connection."); return; }
     seedDict();
     const F = window.PIQUE_DICT_CORE.forms(lemma); if (!F) { toast("No conjugation for " + lemma + "."); return; }
-    const VB = window.PIQUE_VERBS, P = window.PIQUE_DICT_CORE.persons;
-    openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Conjugation</p><h2 lang="es">${esc(F.lemma)}</h2><p class="sub">${esc(F.en)}</p><div class="vmeta"><span><b>Gerund:</b> <button class="lnk" data-act="say" data-v="${esc(F.ger)}">${esc(F.ger)}</button></span> · <span><b>Past participle:</b> <button class="lnk" data-act="say" data-v="${esc(F.pp)}">${esc(F.pp)}</button></span> · <span><b>Command (tú):</b> <button class="lnk" data-act="say" data-v="${esc(F.imp)}">${esc(F.imp)}</button></span></div><div class="vts">${VB.tenses.map(t => `<div class="vt"><h4>${esc(t.name)} <small>${esc(t.es)}</small></h4><p class="small">${esc(t.use)}</p><table>${F.tenses[t.id].map((f, i) => `<tr><td class="pp">${esc(P[i])}</td><td lang="es"><button class="lnk" data-act="say" data-v="${esc(f)}">${esc(f)}</button></td></tr>`).join("")}</table></div>`).join("")}<div class="vt"><h4>Perfect tenses <small>Tiempos compuestos</small></h4><p class="small">haber + ${esc(F.pp)}</p><table><tr><td class="pp">present perfect</td><td lang="es">he ${esc(F.pp)}</td></tr><tr><td class="pp">pluperfect</td><td lang="es">había ${esc(F.pp)}</td></tr><tr><td class="pp">future perfect</td><td lang="es">habré ${esc(F.pp)}</td></tr><tr><td class="pp">conditional perfect</td><td lang="es">habría ${esc(F.pp)}</td></tr></table></div></div></div>`);
+    const VB = window.PIQUE_VERBS, P = window.PIQUE_DICT_CORE.persons, back = S.ov && S.ov.type === "session" ? S.ov : (S.ov && S.ov.back) || null;
+    openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Conjugation</p><h2 lang="es">${esc(F.lemma)}</h2><p class="sub">${esc(F.en)}</p><div class="vmeta"><span><b>Gerund:</b> <button class="lnk" data-act="say" data-v="${esc(F.ger)}">${esc(F.ger)}</button></span> · <span><b>Past participle:</b> <button class="lnk" data-act="say" data-v="${esc(F.pp)}">${esc(F.pp)}</button></span> · <span><b>Command (tú):</b> <button class="lnk" data-act="say" data-v="${esc(F.imp)}">${esc(F.imp)}</button></span></div><div class="vts">${VB.tenses.map(t => `<div class="vt"><h4>${esc(t.name)} <small>${esc(t.es)}</small></h4><p class="small">${esc(t.use)}</p><table>${F.tenses[t.id].map((f, i) => `<tr><td class="pp">${esc(P[i])}</td><td lang="es"><button class="lnk" data-act="say" data-v="${esc(f)}">${esc(f)}</button></td></tr>`).join("")}</table></div>`).join("")}<div class="vt"><h4>Perfect tenses <small>Tiempos compuestos</small></h4><p class="small">haber + ${esc(F.pp)}</p><table><tr><td class="pp">present perfect</td><td lang="es">he ${esc(F.pp)}</td></tr><tr><td class="pp">pluperfect</td><td lang="es">había ${esc(F.pp)}</td></tr><tr><td class="pp">future perfect</td><td lang="es">habré ${esc(F.pp)}</td></tr><tr><td class="pp">conditional perfect</td><td lang="es">habría ${esc(F.pp)}</td></tr></table></div></div></div>`, {back});
   });
 }
 function openLookup() {

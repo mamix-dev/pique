@@ -3,6 +3,7 @@
 // x (explicit forms by tense), pp (participle), fut (future stem), yoIrr, ger, imp. words: lemma -> meaning. names: proper nouns.
 window.PIQUE_DICT_DATA = {
 verbs: [
+["advertir", "to warn", {sc: "ie"}], ["completar", "to complete / to fill out"], ["descartar", "to rule out"], ["desmayar", "to faint (desmayarse)"], ["filtrar", "to filter"], ["golpear", "to hit (golpearse: to bump oneself)"], ["soltar", "to release / to let go", {sc: "ue"}], ["torcer", "to twist (torcerse: to sprain)", {sc: "ue"}],
 ["brillar", "to shine / to glow"], ["competir", "to compete", {sc: "i"}], ["contagiar", "to spread (a disease) / to infect"], ["ensuciar", "to make dirty"], ["pudrir", "to rot", {pp: "podrido"}], ["quitar", "to remove / to take away"], ["requerir", "to require", {sc: "ie"}], ["rescatar", "to rescue"], ["sobrar", "to be left over"],
 ["conectar", "to connect"], ["cubrir", "to cover", {pp: "cubierto"}], ["inspirar", "to inspire (inspirarse en: to be inspired by)"], ["prever", "to foresee / to plan for", {like: "ver"}],
 ["acompañar", "to go with / to accompany"], ["apoyar", "to support / to lean (apoyarse)"], ["asociar", "to associate"], ["calzar", "to wear (shoes) / to take (a shoe size)"], ["discutir", "to argue / to discuss"], ["esquiar", "to ski", {acc: 1}],
@@ -74,6 +75,10 @@ verbs: [
 ["descargar", "to download"], ["reiniciar", "to restart"], ["programar", "to program"], ["ejecutar", "to run / to carry out"], ["depurar", "to debug"], ["compartir", "to share"], ["automatizar", "to automate"], ["predecir", "to predict", {like: "decir"}]
 ],
 words: {
+"abdomen": "abdomen", "abiertamente": "openly", "admisión": "admission / intake", "arterial": "arterial (presión arterial: blood pressure)", "ayunas": "en ayunas: on an empty stomach", "camilla": "exam table / stretcher", "cardiólogo": "cardiologist", "cerebral": "brain (adj.)", "clínico": "clinical", "confidencial": "confidential",
+"consejo": "piece of advice", "consentimiento": "consent", "considerable": "considerable", "costilla": "rib", "cucharada": "tablespoon", "debajo": "underneath (debajo de: under)", "derrame": "leak / hemorrhage (derrame cerebral: stroke)", "doctor": "doctor", "ecografía": "ultrasound scan", "efecto": "effect",
+"escáner": "scanner / CT scan", "farmacéutico": "pharmacist / pharmaceutical", "frente": "forehead / front (enfrente: opposite)", "imparcial": "impartial", "izquierdo": "left", "laxante": "laxative", "malentendido": "misunderstanding", "nacimiento": "birth", "presión": "pressure", "punzante": "sharp / stabbing", "puñalada": "stab",
+"secundario": "secondary (efecto secundario: side effect)", "sordo": "dull (pain) / deaf", "tórax": "chest / thorax", "vesícula": "gallbladder",
 "acuarista": "aquarium keeper / fishkeeper", "alfombra": "carpet / rug", "ángel": "angel (pez ángel: angelfish)", "betta": "betta (fish)", "bomba": "pump / bomb", "criadero": "breeding farm / hatchery", "cuenca": "basin (of a river)", "decoración": "decoration", "disco": "disc / record (pez disco: discus)", "estable": "stable",
 "exigente": "demanding", "frasco": "jar", "herido": "injured / wounded", "macho": "male (animal)", "mancha": "spot / stain", "mantenimiento": "maintenance", "miniatura": "miniature", "nitrógeno": "nitrogen", "nutriente": "nutrient", "par": "pair / couple (un par de: a couple of)", "payaso": "clown (pez payaso: clownfish)",
 "salado": "salty / salt (agua salada: salt water)", "submarino": "underwater / submarine", "tanque": "tank", "tentáculo": "tentacle",
@@ -190,6 +195,7 @@ words: {
 "árabe": "Arabic / Arab", "época": "era / time", "íntimo": "close / intimate", "único": "only / unique", "útil": "useful", "cuidado": "care / careful", "cuerpo": "body", "corazón": "heart", "agua": "water", "casa": "house", "mujer": "woman"
 },
 names: {
+"I'm": "I'm (English)", "constipated": "constipated (English)",
 "Amazonas": "the Amazon (river)", "Oceanogràfic": "L'Oceanogràfic (aquarium in Valencia)", "Sudamérica": "South America",
 "Antoni": "Antoni Gaudí (architect)", "Gaudí": "Antoni Gaudí (Catalan architect, 1852–1926)", "Barragán": "Luis Barragán (Mexican architect)", "Batlló": "Casa Batlló (by Gaudí)", "Calatrava": "Santiago Calatrava (Spanish architect)", "Cerdà": "Ildefons Cerdà (planner of Barcelona's Eixample)", "Ildefons": "Ildefons Cerdà (planner of Barcelona's Eixample)",
 "Córdoba": "Córdoba (city in Spain; also in Argentina)", "Eixample": "Eixample (Barcelona's planned district)", "Güell": "Park Güell (by Gaudí)", "Park": "Park Güell (by Gaudí)", "Milà": "Casa Milà, La Pedrera (by Gaudí)", "Pedrera": "La Pedrera, Casa Milà (by Gaudí)", "Pritzker": "Pritzker Prize (architecture award)",

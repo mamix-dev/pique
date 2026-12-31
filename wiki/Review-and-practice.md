@@ -12,6 +12,12 @@ Every multiple-choice question has at least six options, and the wrong ones are 
 ## Speaking
 Tap the microphone and say the phrase. Pique counts it right if about three quarters of the words match. Voice checking needs Chrome, Edge or Safari and microphone permission. Without it, say it aloud, reveal the answer and mark yourself honestly. **I can't talk right now** skips speaking questions for 20 minutes.
 
+## Tap a word for its meaning
+In lessons, reviews, workouts and trainers you can tap any Spanish word in a question to see its dictionary entry, with the verb form explained and an All tenses button. Looking up the very word a question asks about (What does this mean?, or a verb to conjugate) still works, but that question then counts as practice and comes back later. Tapping is off during duels, speed rounds and the conjugation race, and in exams, placement and test-outs until you answer.
+
+## Speaking on iPhone
+Apple only lets websites use voice recognition in a Safari tab, not in a site added to the home screen. In the home-screen app, speaking questions ask you to say the phrase aloud and then check yourself. Open Pique in Safari (with Siri or Dictation turned on) to get voice checking. If voice checking ever stops responding, Pique switches to checking yourself after 12 seconds.
+
 ## Can't listen right now
 Every listening question has an **I can't listen right now** button. It turns listening off for an hour on that device: the question you're on and the rest of the session switch to reading versions (hear it becomes read it, dictation becomes typing), new lessons and workouts skip audio questions, and Pique plays no automatic audio or dings. The play buttons still work if you tap them. To turn listening back on early, go to Me tab > **Listening**, or just start a listening drill.
 

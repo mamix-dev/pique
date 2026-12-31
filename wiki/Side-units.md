@@ -1,10 +1,10 @@
 # Side units
 
-Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 134 topics in 21 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
+Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 142 topics in 22 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
 
 ## How they work
 - **Open them:** Learn tab > Side units card, or Practice > Side units.
-- **Find a topic:** search in English or Spanish (soccer, filosofía, coding), or tap a category.
+- **Find a topic:** search in English or Spanish (soccer, filosofía, coding), or tap a category. Tap ☆ next to a subject to add it to **My subjects**, then filter by level (A1 to C1) inside any subject.
 - **Finish a topic:** complete its two lessons. The reading gives 10 XP plus 10 per right answer, and your best score is saved.
 - **Review:** words from side units join your spaced review and mistakes notebook, just like course words.
 - **Your main path never changes:** side units have their own ids and their own saved progress, so units, test-outs, the duel and the level exams are untouched.
@@ -180,6 +180,16 @@ Side units are optional topic courses outside the main path: Spanish for the thi
 - Nutrición (Nutrition) · B1
 - El sueño (Sleep) · A2
 - Yoga y meditación (Yoga and meditation) · B1
+
+### Medical Spanish (Español médico)
+- El cuerpo y los órganos (Anatomy and organs) · A2
+- Síntomas (Symptoms) · B1
+- Admisión e historia clínica (Intake and medical history) · B1
+- La consulta médica (The doctor's visit) · B1
+- Medicamentos y dosis (Medications and dosage instructions) · B2
+- Urgencias (Emergencies) · B2
+- Falsos amigos en medicina (Medical false friends) · C1
+- El intérprete médico: frases y ética (Medical interpreting: phrasing and ethics) · C1
 
 ### Countries and regions (Países y regiones)
 - México (Mexico) · A2
