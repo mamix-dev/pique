@@ -1,6 +1,6 @@
 # Side units
 
-Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 127 topics in 20 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
+Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 134 topics in 21 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
 
 ## How they work
 - **Open them:** Learn tab > Side units card, or Practice > Side units.
@@ -105,6 +105,15 @@ Side units are optional topic courses outside the main path: Spanish for the thi
 - Medio ambiente (The environment) · B2
 - Mares y océanos (Seas and oceans) · B1
 - Montañas y senderismo (Mountains and hiking) · A2
+
+### Aquariums (Acuarios)
+- El acuario y su equipo (The tank and its gear) · A2
+- Montar el acuario y el ciclo del nitrógeno (Setting up and the nitrogen cycle) · B1
+- Peces de agua dulce (Freshwater fish) · A2
+- Plantas y decoración (Plants and aquascaping) · B1
+- Mantenimiento y salud (Maintenance and fish health) · B1
+- Agua salada y arrecifes (Saltwater and reef tanks) · B2
+- Visitar un acuario (Visiting a public aquarium) · B1
 
 ### Travel and places (Viajes y lugares)
 - Aeropuerto y vuelos (Airports and flights) · A2
