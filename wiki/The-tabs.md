@@ -27,12 +27,11 @@ Free outside podcasts, YouTube channels, music, news, stories, books and word pa
 
 - **Picks**: a short hand-picked list at the top (free YouTube channels, free podcasts, news and translation sites).
 - **Talk with real people**: free places online to meet Spanish speakers, like a big Discord server, Conversation Exchange, Tandem, HelloTalk, InterPals, the WordReference forums and Spanish meetups.
-- **More free resources**: hundreds more per level, about 2,560 in all. Filter with the chips (Videos, Articles, Stories, Books, Word pages) or search, for example *animales* or *Borges*. It shows 30 at a time; tap **Show more** for the next 30.
+- **More free resources**: over a thousand more, from about 140 at A1 to about 300 at B2. Filter with the chips (Videos, Articles, Stories, Books) or search, for example *animales* or *Borges*. It shows 30 at a time; tap **Show more** for the next 30.
   - **Videos**: free YouTube channels picked for the level, a few single videos, and a YouTube search for every unit and side topic (the search opens a list of free videos to pick from).
-  - **Articles**: short Vikidia pages written for kids at A2 and B1, and Spanish Wikipedia articles at B2 and C1.
+  - **Articles**: short Vikidia pages written for kids at A1 to B1, and Spanish Wikipedia articles at B2 and C1.
   - **Stories**: public-domain short stories on Wikisource.
-  - **Books**: public-domain books on Project Gutenberg, from graded readers at A2 to classics at C1.
-  - **Word pages**: words from your level's units, opened on SpanishDict (A1 and A2), WordReference (B1 to C1) or the RAE dictionary (C1).
+  - **Books**: public-domain books on Project Gutenberg, from beginner readers at A1 to classics at C1.
 
 Every link was checked to open in December 2026. Some well-known free sites, such as BBC News Mundo, couldn't be checked from here, so they aren't listed.
 

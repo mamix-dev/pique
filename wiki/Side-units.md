@@ -1,6 +1,6 @@
 # Side units
 
-Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 142 topics in 22 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
+Side units are optional topic courses outside the main path: Spanish for the things you care about. There are 150 topics in 23 categories. Each one has 12 words, 5 phrases, two short lessons, a reading with three questions, and flashcards. Each is tagged with a CEFR level. A topic above your current level still opens, with a note that it will be harder.
 
 ## How they work
 - **Open them:** Learn tab > Side units card, or Practice > Side units.
@@ -190,6 +190,16 @@ Side units are optional topic courses outside the main path: Spanish for the thi
 - Urgencias (Emergencies) · B2
 - Falsos amigos en medicina (Medical false friends) · C1
 - El intérprete médico: frases y ética (Medical interpreting: phrasing and ethics) · C1
+
+### For your partner (Para tu pareja)
+- Apodos cariñosos (Pet names) · A1
+- Te quiero, te amo, te extraño (Saying I love you and I miss you) · A1
+- Cumplidos bonitos (Sweet compliments) · A2
+- Buenos días y buenas noches (Good morning and goodnight messages) · A2
+- Una cita especial (Date night) · A2
+- Ánimo y apoyo (Encouragement and support) · B1
+- Pedir perdón y hacer las paces (Apologizing and making up) · B1
+- Palabras del corazón (Words from the heart) · B2
 
 ### Countries and regions (Países y regiones)
 - México (Mexico) · A2

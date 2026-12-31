@@ -1,7 +1,7 @@
 // Pique service worker: lets the app open offline and install to the home screen.
 // Supabase (logins, scores) is never cached; it always goes to the network.
-const VERSION = "pique-v31";
-const APP = ["./", "index.html", "themes.js", "media.js", "media-more.js", "coach.js", "verbs.js", "content.js", "app.js", "course.js", "course-extra.js", "trainers.js", "side-index.js", "sides/acu.js", "sides/ani.js", "sides/arq.js", "sides/art.js", "sides/beb.js", "sides/cue.js", "sides/dep.js", "sides/esq.js", "sides/hob.js", "sides/hum.js", "sides/ia.js", "sides/med.js", "sides/mun.js", "sides/nat.js", "sides/ofi.js", "sides/pop.js", "sides/sci.js", "sides/soc.js", "sides/tec.js", "sides/tra.js", "sides/via.js", "sides/vid.js", "more.js", "dict.js", "dict-side.js", "dict-core.js", "config.js", "vendor/supabase.js", "manifest.webmanifest",
+const VERSION = "pique-v32";
+const APP = ["./", "index.html", "themes.js", "media.js", "media-more.js", "coach.js", "verbs.js", "content.js", "app.js", "course.js", "course-extra.js", "trainers.js", "side-index.js", "sides/acu.js", "sides/ani.js", "sides/arq.js", "sides/art.js", "sides/beb.js", "sides/cue.js", "sides/dep.js", "sides/esq.js", "sides/hob.js", "sides/hum.js", "sides/ia.js", "sides/med.js", "sides/mun.js", "sides/nat.js", "sides/ofi.js", "sides/par.js", "sides/pop.js", "sides/sci.js", "sides/soc.js", "sides/tec.js", "sides/tra.js", "sides/via.js", "sides/vid.js", "more.js", "dict.js", "dict-side.js", "dict-core.js", "config.js", "vendor/supabase.js", "manifest.webmanifest",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 
 self.addEventListener("install", e => {

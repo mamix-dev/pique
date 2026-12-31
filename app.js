@@ -60,8 +60,16 @@ function streakOf(d) {
 }
 function isDone(d, u) { return !!(d && d.done && d.done[u.id]); }
 function doneCount(d) { return UNITS.filter(u => isDone(d, u)).length; }
-function isOpen(d, u) { return u.idx === 0 || isDone(d, u) || isDone(d, UNITS[u.idx - 1]); }
-function currentUnit(d) { return UNITS.find(u => !isDone(d, u)) || UNITS[UNITS.length - 1]; }
+// Basics units (u.basic) never lock anything: they're open once you reach them or once you're past them,
+// and they only count as your current unit if you haven't moved past them yet.
+function pastUnit(d, u) { for (let i = u.idx + 1; i < UNITS.length; i++) if (!UNITS[i].basic && isDone(d, UNITS[i])) return true; return false; }
+function prevCore(u) { for (let i = u.idx - 1; i >= 0; i--) if (!UNITS[i].basic) return UNITS[i]; return null; }
+function isOpen(d, u) {
+  if (u.idx === 0 || isDone(d, u)) return true;
+  if (u.basic) return isDone(d, UNITS[u.idx - 1]) || pastUnit(d, u);
+  const p = prevCore(u); return !p || isDone(d, p);
+}
+function currentUnit(d) { return UNITS.find(u => !isDone(d, u) && !(u.basic && pastUnit(d, u))) || UNITS[UNITS.length - 1]; }
 function rivals() { return Object.entries(S.players).filter(([id]) => id !== S.me).map(([id, d]) => ({id, d})).sort((a, b) => (b.d.lastAt || 0) - (a.d.lastAt || 0)); }
 function levelOf(d) { const u = currentUnit(d); return u.lv; }
 

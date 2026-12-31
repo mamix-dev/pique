@@ -15,3 +15,7 @@ Pique follows the CEFR (Common European Framework of Reference), the scale schoo
 Every unit got extra practice sentences and words in December 2026 (about 130 more sentences and 90 more words across all levels). They were added at the end of each unit, so nothing you had already learned changed.
 
 Each level also has a level exam with a printable certificate (see [Workouts, trainers, exams and games](Workouts-exams-and-games.md)), a reading with comprehension questions, three writing prompts and its own Media picks.
+
+
+## Beginner basics (A1)
+Level 1 also has 11 basics units, placed between the main units: survival phrases, numbers 21 to 100, days of the week, months and dates, things at home, the body, animals, question words, fruit and vegetables, weather and seasons, and around town. New learners go through them in order. If you were already past one when it was added, it stays open as extra practice and doesn't lock anything or change your level.
