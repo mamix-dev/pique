@@ -702,6 +702,7 @@ function viewMe() {
   { const T = window.PIQUE_THEMES || [], cur = T.find(t => t.id === (d.theme || S.themeOn || "pique")) || T[0]; if (cur) h += `<button class="card tile" data-act="themes"><b>Theme: ${esc(cur.name)}</b><p>${T.length} color themes, from bright to dark. Yours only, your rival keeps theirs.</p></button>`; }
   { const bn = badgesOf(d).filter(b => b.on).length; h += `<button class="card tile" data-act="stats"><b>Stats</b><p>${d.xp || 0} XP, ${srsCount(1)} words learned, best streak ${bestStreakOf(d)}.</p></button><button class="card tile" data-act="badges"><b>Badges</b><p>${bn} of ${BADGES.length} earned.</p></button><button class="card tile" data-act="journal"><b>Writing journal</b><p>${(X().j || []).length} entries saved.</p></button><button class="card tile" data-act="display"><b>Display</b><p>Text size and reduced motion for this device.</p></button><button class="card tile" data-act="exams"><b>Certificates</b><p>${d.cert ? Object.keys(d.cert).length : 0} of ${LEVELS.length} level exams passed.</p></button><button class="card tile" data-act="backup"><b>Backup and restore</b><p>Download your progress as a file, or restore one.</p></button><button class="card tile" data-act="shortcuts"><b>Keyboard shortcuts</b><p>Press ? any time on a computer.</p></button><button class="card tile" data-act="reminder"><b>Daily reminder</b><p>Add a repeating reminder to your phone's calendar.</p></button>`; }
   h += `<button class="card tile" data-act="listentoggle"><b>Listening: ${listenPaused() ? "off until " + hhmm(noListenUntil()) : "on"}</b><p>${listenPaused() ? "Tap to turn listening questions and sounds back on now." : "Tap if you can't listen right now. Pique skips audio questions and stays quiet for an hour."}</p></button>`;
+  h += `<button class="card tile" data-act="remind"><b>Daily reminder</b><p>Get a daily alert to practice, at the time you pick.</p></button>`;
   h += `<button class="card tile" data-act="appicons"><b>App icon: ${esc(iconName(curIcon()))}</b><p>${PIQUE_ICONS.length} home-screen icons to pick from.</p></button>`;
   h += `<button class="card tile" data-act="sfx"><b>Sound effects: ${sfxOn() ? "on" : "off"}</b><p>Tap to turn ${sfxOn() ? "off" : "on"} the dings for right and wrong answers.</p></button>`;
   h += `<button class="card tile" data-act="placement"><b>Placement test</b><p>Skip ahead past everything you already know.</p></button>`;
@@ -1088,6 +1089,7 @@ function viewPracticeHub() {
   h += t("mistakes", "Mistakes notebook", mis ? mis + " words you've missed. Get each right twice in a row to clear it." : "Every word you miss lands here so you can fix it.", mis ? ` <span class="pill">${mis}</span>` : "");
   h += t("cards", "Flashcards", "Flip cards for due words, favorites, mistakes, any unit or your own words.");
   h += t("workout", "Daily workout", workoutDone() ? "Done today. Go again for extra practice." : "A 5-minute mix of due words, past mistakes, grammar and verbs. +30 bonus once a day.");
+  h += t("chats", "Practice partner", "Chat in Spanish through real-life conversations at your level: a café, a job interview, a debate. Every reply explained.");
   h += t("side", "Side units", sideTopicCount() + " optional topics: philosophy, history, tech, sports, food, film, nature and more.");
   h += t("trainers", "Focus trainers", "Subjunctive, por or para, ser or estar, preterite or imperfect, false friends. Every answer explained.");
   h += t("exams", "Level exams", "20 questions per level. Pass and get a certificate you can print." + (d.cert ? " Passed: " + Object.keys(d.cert).length + " of " + LEVELS.length + "." : ""));
@@ -1095,9 +1097,11 @@ function viewPracticeHub() {
   h += t("speed", "Speed round", "60 seconds, as many right as you can. " + (best ? "Your best: " + best + "." : "Set your first record."));
   h += t("verbdrill", "Verb drill", "Type the right form: tener, nosotros, preterite. Tenses unlock with your level.");
   h += t("speakdrill", "Speaking", speakOK() ? "Say words and sentences out loud. Your phone checks your pronunciation." : IOS_HOME ? "Say it out loud, then compare. For voice checking on iPhone, open Pique in Safari instead of from the home screen." : "Say it out loud, then compare. Voice checking works in Chrome, Edge or Safari.");
+  h += t("accent", "Accent fixer", "Fix the 13 habits that give away an American accent: the r, pure vowels, soft d, no puff on p and t, and more.");
   h += t("pairs", "Ear training", "Pero or perro? Hablo or habló? Hear one word and pick which it was.");
   h += t("dicts", "Sentence dictation", "Hear a whole sentence and type it. Great for listening and spelling together.");
   h += t("listendrill", "Listening and spelling", audioOK() ? "Hear a word, then type it. Accents count." : "Audio isn't available on this device.");
+  h += t("storyforyou", "Story for you", "A story picked at your reading level. Do well and the next one gets harder; struggle and it eases off.");
   h += t("stories", "Stories and dialogues", "25 stories and conversations across every level, with audio, tap-to-translate and questions.");
   h += t("write", "Writing journal", "Write on a prompt, check it with a five-point rubric, and keep every entry in your journal.");
   h += `<h2 class="sect">Reference</h2>`;
@@ -2221,6 +2225,149 @@ document.addEventListener("click", e => {
   const a = b.dataset.act, v = b.dataset.v;
   if (a === "conjv") return openConj(v);
   if (a === "lookup") return openLookup();
+}, true);
+
+// ---------- Accent fixer, practice partner, daily reminder, stories at your level ----------
+let COACH_P = null;
+function loadCoach() {
+  if (window.PIQUE_ACCENT && window.PIQUE_CHATS) return Promise.resolve(true);
+  if (COACH_P) return COACH_P;
+  return COACH_P = new Promise(res => { const s = document.createElement("script"); s.src = "coach.js"; s.onload = () => res(true); s.onerror = () => { COACH_P = null; res(false); }; document.head.appendChild(s); });
+}
+function withCoach(fn) { if (window.PIQUE_ACCENT && window.PIQUE_CHATS) return fn(); loadCoach().then(ok => ok ? fn() : toast("Couldn't load this. Check your connection.")); }
+function bestOf(k) { return (S.mine && S.mine.best && S.mine.best[k]) || 0; }
+function saveBest(k, v) { if (v > bestOf(k)) saveMe(d => { d.best = d.best || {}; d.best[k] = Math.max(d.best[k] || 0, v); }); }
+const normS = t => strip(String(t || "")).replace(/[^a-zñ ]/g, "").trim();
+
+// Accent fixer
+function openAccent() {
+  withCoach(() => {
+    const A = window.PIQUE_ACCENT, b = bestOf("acc");
+    openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Sound more native</p><h2>Accent fixer</h2><p class="small">The ${A.length} habits that most give away an American accent in Spanish, and how to fix each one. Tap any example to hear it; tap 🐢 for slow.</p><button class="btn gold big" data-act="accquiz">Sound check: can you hear the difference?</button><p class="small">${b ? "Your best sound check: " + b + " of 12." : "12 quick listening rounds: pero or perro, papa or papá."}</p><div class="acclist">${A.map((x, i) => `<button class="card tile" data-act="acclesson" data-v="${x.id}"><b>${i + 1}. ${esc(x.t)}</b><p lang="es">${esc(x.e)}</p></button>`).join("")}</div></div>`);
+  });
+}
+function openAccentLesson(id) {
+  withCoach(() => {
+    const x = window.PIQUE_ACCENT.find(a => a.id === id); if (!x) return;
+    const mic = speakOK();
+    const back = S.ov && S.ov.type === "simple" ? S.ov : null;
+    openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Accent fixer</p><h2>${esc(x.t)}</h2><div class="accbox"><p><b>What Americans do:</b> ${esc(x.us)}</p><p><b>The fix:</b> ${esc(x.fix)}</p></div><h3>Listen, then say it</h3><p class="small">${mic ? "Tap ▶ to hear it, then 🎤 to say it. Pique tells you if it understood you." : "Tap ▶ to hear it, say it out loud right after, then play it again to compare. Recording yourself in your phone's voice memo app and comparing also works well."}</p><ul class="accex">${x.ex.map(w => `<li><button class="spk" data-act="say" data-v="${esc(w)}" aria-label="Play">▶</button><button class="spk slow" data-act="sayslow" data-v="${esc(w)}" aria-label="Play slowly">🐢</button><b lang="es">${esc(w)}</b>${mic ? `<button class="spk" data-act="accmic" data-v="${esc(w)}" aria-label="Say it">🎤</button><span class="accres small" data-w="${esc(w)}"></span>` : ""}</li>`).join("")}</ul>${x.pairs ? `<button class="btn ghost big" data-act="accquiz" data-v="${x.id}">Hear the difference: ${esc(x.pairs[0].join(" or "))}</button>` : ""}<p class="small">These examples use your device's Spanish voice, which is clear but not perfect. For real voices, try the Media tab's free videos.</p></div>`, {back: back});
+  });
+}
+function accentQuiz(only) {
+  const A = window.PIQUE_ACCENT;
+  const pool = A.filter(a => a.pairs && (!only || a.id === only)).flatMap(a => a.pairs);
+  const qs = shuffle(pool).slice(0, 12).map(p => { const ans = p[Math.random() < .5 ? 0 : 1]; return {pair: p, ans}; });
+  const st = {qs, i: 0, right: 0, picked: null, only};
+  const draw = () => {
+    if (st.i >= st.qs.length) { if (!only) saveBest("acc", st.right); return `<div class="sheet"><button class="x" data-act="close">×</button><h2>Sound check done</h2><p class="big">${st.right} of ${st.qs.length}</p><p>${st.right >= st.qs.length - 1 ? "Great ear. Now make your mouth do the same." : "Rolled rr and accent marks take time. Go back to those lessons and listen again."}</p><button class="btn gold big" data-act="accquiz" data-v="${only || ""}">Go again</button></div>`; }
+    const q = st.qs[st.i];
+    return `<div class="sheet"><button class="x" data-act="close">×</button><p class="eyebrow">Sound check · ${st.i + 1} of ${st.qs.length}</p><h2>Which one did you hear?</h2><button class="btn ghost big" data-act="accplay">▶ Play again</button><div class="choices">${q.pair.map(w => `<button class="choice ${st.picked ? (w === q.ans ? "ok" : w === st.picked ? "bad" : "") : ""}" data-act="accpick" data-v="${esc(w)}" lang="es" ${st.picked ? "disabled" : ""}>${esc(w)}</button>`).join("")}</div>${st.picked ? `<p>${st.picked === q.ans ? "Right." : "It was " + esc(q.ans) + "."} <button class="lnk" data-act="say" data-v="${esc(q.pair[0])}">${esc(q.pair[0])}</button> · <button class="lnk" data-act="say" data-v="${esc(q.pair[1])}">${esc(q.pair[1])}</button></p><button class="btn gold big" data-act="accnext">Next</button>` : ""}</div>`;
+  };
+  openSimple(draw, {accq: st});
+  setTimeout(() => say(st.qs[0].ans), 300);
+}
+
+// Practice partner (scripted, by level)
+function openChats(lv) {
+  withCoach(() => {
+    lv = lv || levelOf(S.mine);
+    const list = window.PIQUE_CHATS.filter(c => c.lv === lv);
+    openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Practice partner · ${esc(LEVELS[lv - 1].cefr)}</p>${levelPicker(lv, "chatlv")}<h2>Chat in Spanish</h2><p class="small">Real-life conversations where you answer each line. Pick a reply or type your own. Your partner talks out loud and explains every choice. These are written conversations, not an AI, so they always stay correct and free.</p>${list.length ? list.map(c => `<button class="card tile" data-act="chatgo" data-v="${c.id}"><b>${esc(c.t)}</b><p>With ${esc(c.who)} · ${c.turns.length} turns${bestOf("ch_" + c.id) ? " · best " + bestOf("ch_" + c.id) + " of " + c.turns.length : ""}</p></button>`).join("") : `<p>No conversations at this level yet. Try the level below.</p>`}</div>`);
+  });
+}
+function startChat(id) {
+  const c = window.PIQUE_CHATS.find(x => x.id === id); if (!c) return;
+  const st = {c, i: 0, log: [], right: 0, fb: null, opts: shuffle(c.turns[0][2].slice())};
+  const bubble = (who, es, en) => `<div class="cb ${who === "me" ? "me" : "them"}"><b>${who === "me" ? "You" : esc(c.who)}</b><span lang="es">${esc(es)}</span>${en ? `<small>${esc(en)}</small>` : ""}</div>`;
+  const draw = () => {
+    const done = st.i >= c.turns.length;
+    const t = c.turns[Math.min(st.i, c.turns.length - 1)];
+    let h = `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Practice partner · ${esc(c.t)}</p><div class="chatlog">${st.log.join("")}`;
+    if (!done) h += bubble("them", t[0], st.showEn ? t[1] : "") + `<button class="lnk small" data-act="say" data-v="${esc(t[0])}">▶ Hear it</button> <button class="lnk small" data-act="chaten">${st.showEn ? "Hide English" : "Show English"}</button>`;
+    h += `</div>`;
+    if (done) { saveBest("ch_" + c.id, st.right); h += `<h2>Nice chat!</h2><p>${st.right} of ${c.turns.length} replies were the most natural choice.</p><button class="btn gold big" data-act="chatgo" data-v="${c.id}">Talk again</button><button class="btn ghost big" data-act="chats">More conversations</button></div>`; return h; }
+    if (st.fb) h += `<div class="chatfb ${st.fb.ok ? "good" : "bad"}"><p><b>${st.fb.ok ? "Natural." : "Not quite."}</b> ${esc(st.fb.why)}</p>${st.fb.model ? `<p>A natural reply: <b lang="es">${esc(st.fb.model)}</b></p>` : ""}<button class="btn gold big" data-act="chatnext">Continue</button></div>`;
+    else h += `<div class="choices">${st.opts.map((o, k) => `<button class="choice" data-act="chatpick" data-v="${k}" lang="es">${esc(o[0])}</button>`).join("")}</div><form class="chatform" data-act="chattype"><input id="chatin" lang="es" placeholder="Or type your own reply" autocomplete="off" maxlength="200"><button class="btn" type="submit">Send</button></form>`;
+    return h + `</div>`;
+  };
+  openSimple(draw, {chat: st});
+  setTimeout(() => say(c.turns[0][0]), 300);
+}
+function chatAnswer(st, text, opt) {
+  const c = st.c, t = c.turns[st.i], model = t[2].find(o => o[1])[0];
+  let ok, why;
+  if (opt) { ok = !!opt[1]; why = opt[2]; }
+  else {
+    const n = normS(text), hit = (t[3] || []).some(k => n.includes(normS(k)));
+    ok = hit && n.split(" ").length >= 2;
+    why = ok ? "That works as a reply. Compare it with the model below." : "Pique couldn't tell if that fits. Compare with the model below; written conversations can only check for key words.";
+  }
+  if (ok) st.right++;
+  st.log.push(`<div class="cb them"><b>${esc(c.who)}</b><span lang="es">${esc(t[0])}</span></div>`, `<div class="cb me"><b>You</b><span lang="es">${esc(opt ? opt[0] : text)}</span></div>`);
+  st.fb = {ok, why, model: ok && opt ? "" : model};
+  sfx(ok ? "ok" : "no");
+}
+
+// Daily reminder (calendar event: works on every phone without a push server)
+function openRemind() {
+  const hours = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+  const lab = h => { const d = new Date(2027, 0, 1, h); return d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); };
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Daily reminder</h2><p class="small">Pick a time. Your phone opens a daily calendar event called "Practice Spanish in Pique" with an alert, and you add it to your calendar. The alert comes every day at that time, even when Pique is closed.</p><div class="remgrid">${hours.map(h => `<a class="chip" href="reminders/pique-${String(h).padStart(2, "0")}00.ics" download>${esc(lab(h))}</a>`).join("")}</div><h3>Turning it off</h3><p class="small">Open the event in your Calendar app and delete it, choosing all future events.</p><p class="small">Why not a notification from Pique itself? Phones only allow that through a push server, which costs money to run, and on iPhone only for home-screen apps. A calendar alert does the same job for free.</p></div>`);
+}
+
+// Stories at your level: picks the next story from how you did on the last ones (no extra data saved).
+function storyLevelFor() {
+  const S2 = window.PIQUE_STORIES || [], best = X().st || {};
+  let lv = levelOf(S.mine);
+  for (let k = 0; k < 4; k++) {
+    const here = S2.filter(s => s.lv === lv), done = here.filter(s => best[s.id] != null);
+    const avg = done.length ? done.reduce((a, s) => a + (best[s.id] || 0), 0) / done.length : null;
+    if (avg != null && done.length >= 2 && avg >= 2.5 && lv < 5) lv++;
+    else if (avg != null && done.length >= 2 && avg < 1.5 && lv > 1) { lv--; break; }
+    else break;
+  }
+  return lv;
+}
+function storyForYou() {
+  if (!window.PIQUE_MORE_LOADED) { loadMore().then(storyForYou); return; }
+  const S2 = window.PIQUE_STORIES || [], best = X().st || {}, lv = storyLevelFor();
+  const next = S2.find(s => s.lv === lv && best[s.id] == null) || S2.filter(s => s.lv === lv).sort((a, b) => (best[a.id] || 0) - (best[b.id] || 0))[0] || S2.find(s => best[s.id] == null);
+  if (!next) return openStories();
+  const mine = levelOf(S.mine);
+  toast(lv > mine ? "You're reading above your level, so here's a harder story (" + LEVELS[lv - 1].cefr + ")." : lv < mine ? "Here's an easier story (" + LEVELS[lv - 1].cefr + ") to build up." : "Here's a story at your level (" + LEVELS[lv - 1].cefr + ").");
+  openStory(next.id);
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v, o = S.ov;
+  if (a === "accent") return openAccent();
+  if (a === "acclesson") return openAccentLesson(v);
+  if (a === "sayslow") return say(v, true);
+  if (a === "accmic") {
+    const res = document.querySelector(`.accres[data-w="${CSS.escape(v)}"]`); if (res) res.textContent = "Listening...";
+    listen(alts => { const okk = alts.some(x => normS(x) === normS(v)); if (res) res.textContent = okk ? "✓ Got it" : "Heard: " + alts[0]; sfx(okk ? "ok" : "no"); }, why => { if (res) res.textContent = why === "nothing" ? "Didn't hear anything. Try again." : "The mic isn't available. Say it and compare instead."; });
+    return;
+  }
+  if (a === "accquiz") return withCoach(() => accentQuiz(v || ""));
+  if (a === "accplay" && o && o.accq) return say(o.accq.qs[o.accq.i].ans);
+  if (a === "accpick" && o && o.accq && !o.accq.picked) { const q = o.accq.qs[o.accq.i]; o.accq.picked = v; if (v === q.ans) o.accq.right++; sfx(v === q.ans ? "ok" : "no"); return renderOv(); }
+  if (a === "accnext" && o && o.accq) { o.accq.i++; o.accq.picked = null; renderOv(); if (o.accq.i < o.accq.qs.length) setTimeout(() => { const q = o.accq.qs[o.accq.i]; if (q && S.ov === o) say(q.ans); }, 200); return; }
+  if (a === "chats") return openChats();
+  if (a === "chatlv") return openChats(+v);
+  if (a === "chatgo") return withCoach(() => startChat(v));
+  if (a === "chaten" && o && o.chat) { o.chat.showEn = !o.chat.showEn; return renderOv(); }
+  if (a === "chatpick" && o && o.chat && !o.chat.fb) { chatAnswer(o.chat, "", o.chat.opts[+v]); return renderOv(); }
+  if (a === "chatnext" && o && o.chat) { const st = o.chat; st.i++; st.fb = null; if (st.i < st.c.turns.length) { st.opts = shuffle(st.c.turns[st.i][2].slice()); setTimeout(() => say(st.c.turns[st.i][0]), 200); } renderOv(); const lg = document.querySelector(".chatlog"); if (lg && lg.scrollIntoView) lg.scrollIntoView({block: "end"}); return; }
+  if (a === "remind") return openRemind();
+  if (a === "storyforyou") return storyForYou();
+});
+document.addEventListener("submit", e => {
+  const f = e.target; if (!f || f.dataset.act !== "chattype") return;
+  e.preventDefault(); const o = S.ov; if (!o || !o.chat || o.chat.fb) return;
+  const v = (document.getElementById("chatin") || {}).value || ""; if (!v.trim()) return;
+  chatAnswer(o.chat, v.trim(), null); renderOv();
 }, true);
 
 // ---------- Hot reload ----------

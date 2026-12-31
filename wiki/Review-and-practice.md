@@ -37,3 +37,15 @@ Answers ignore capitals and punctuation. A missing accent still counts but earns
 1 to 4 picks an answer. Enter checks and continues. Space starts speaking. In sentence building, 1 to 9 picks a word and Backspace removes the last one. Ctrl+Space replays audio. Esc closes or quits. Press ? to see the full list.
 
 More tools (mistakes notebook, flashcards, speed round, verb drill, word bank and guides) are on [Learning tools](Tools.md).
+
+## Accent fixer
+Practice > Accent fixer has 13 short lessons on the habits that give away an American accent in Spanish: the quick r, the rolled rr, short pure vowels, full unstressed vowels, the soft d, b/v and g, p/t/k without a puff of air, a clear l, stress and accent marks, linking words, tricky letters (h, j, ll, ñ, z) and vowel pairs. Each lesson says what Americans do, how to fix it, and has ten examples to play (🐢 plays slowly). Where your browser allows the mic, 🎤 checks if it understood you; in the iPhone home-screen app, say it out loud and play it again to compare. **Sound check** plays one word from a pair like pero/perro or papa/papá and you pick which you heard (12 rounds; your best is saved).
+
+## Practice partner
+Practice > Practice partner has 11 written conversations from A1 to C1 (meeting someone, a café, weekend plans, directions, the doctor, a hotel problem, a job interview, a debate, negotiating rent, talking about AI). Your partner speaks each line out loud. Pick a reply or type your own; every choice is explained, and typed replies are checked for key words and shown next to a natural answer. It's scripted, not an AI, so it stays free and always correct. A true AI partner would need a paid AI service running on a server.
+
+## Story for you
+Practice > Story for you picks a story at your reading level. If you get most questions right on two or more stories at a level, it moves you up; if you miss most, it eases off a level. It works from your saved story scores, so nothing new is stored.
+
+## Daily reminder
+Me > Daily reminder: pick a time and your phone adds a daily calendar event, "Practice Spanish in Pique", with an alert. It works even when Pique is closed. To stop it, delete the event (all future events) in your Calendar app. Pique can't send its own notifications because that needs a paid push server.
