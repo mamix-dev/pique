@@ -689,7 +689,7 @@ function viewPractice() {
     ["listendrill", "Listening and spelling", audioOK() ? "Hear a word, then type it. Accents count." : "Audio isn't available on this device."],
     ["read", "Reading: " + L.read.title, "A short story at your level with questions. Tap to hear it read aloud."],
     ["write", "Writing", "Write a few sentences on a prompt, read them aloud, then check verbs, agreement and accents."],
-    ["media", "Watch, listen, read", "Podcasts, shows, books and music picked for your level, to keep learning outside the app."]
+    ["media", "Watch, listen, read", "Free videos, podcasts, stories, books and word pages picked for your level."]
   ];
   return `<h2 class="sect">Practice every skill</h2>` + tiles.map(([a, t, p]) => `<button class="card tile" data-act="${a}"><b>${esc(t)}</b><p>${esc(p)}</p></button>`).join("") + `<p class="small">Levels for reading and writing follow your current unit (level ${lv}, ${L.cefr}). Change it with the level picker inside each one.</p>`;
 }
@@ -819,7 +819,53 @@ function themeCard(t, on) {
 function openThemes() {
   openSimple(() => { const cur = (S.mine && S.mine.theme) || S.themeOn || "pique"; return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Pick a theme</h2><p class="small">Tap one to try it. It saves to your account and follows you to any device.</p><div class="tlive" aria-hidden="true"><span class="tlb"><i></i>Pique</span><span class="tlc"><b>¡Hola!</b><small>This is how Pique looks now</small></span><span class="tlbtn">Continuar</span></div><div class="themes">${(window.PIQUE_THEMES || []).map(t => themeCard(t, t.id === cur)).join("")}</div></div>`; });
 }
-const KIND = {watch: "Watch", listen: "Listen", read: "Read", music: "Music", news: "News"};
+const KIND = {watch: "Watch", listen: "Listen", read: "Read", music: "Music", news: "News", help: "Translate", words: "Word", story: "Story", book: "Book"};
+// Bulk free resources (media-more.js), loaded on demand; 30 shown at a time with kind chips and search.
+let MMORE_P = null;
+function loadMediaMore() {
+  if (window.PIQUE_MEDIA_MORE) return Promise.resolve(true);
+  if (MMORE_P) return MMORE_P;
+  return MMORE_P = new Promise(res => { const s = document.createElement("script"); s.src = "media-more.js"; s.onload = () => res(true); s.onerror = () => { MMORE_P = null; res(false); }; document.head.appendChild(s); });
+}
+function moreUrl(src, key) {
+  if (src.e === 1) return src.u + encodeURIComponent(key);
+  if (src.e === 2) return src.u + encodeURIComponent(key.replace(/ /g, "_")).replace(/%2C/g, ",").replace(/%3A/g, ":");
+  return src.u + key;
+}
+function moreItems(lv) {
+  const D = window.PIQUE_MEDIA_MORE; if (!D) return [];
+  return (D.lv[lv] || []).map(it => {
+    const src = D.src[it[0]] || {}, key = String(it[1]), label = it[2] || key, note = it[3] || "";
+    const t = src.k === "words" ? label + (note ? " · " + note : "") : (src.k === "read" && it[0] === "vk" && note) ? label + " (" + note + ")" : label;
+    return {k: src.k, t, why: src.why || "", where: "Free · " + (src.n || "") + (note && (src.k === "story" || src.k === "book") ? " · " + note : ""), url: moreUrl(src, key)};
+  });
+}
+function mqState(lv) { if (!S.mq || S.mq.lv !== lv) S.mq = {lv, k: "all", q: "", n: 30}; return S.mq; }
+function moreListHtml(lv) {
+  const st = mqState(lv), q = st.q.trim().toLowerCase();
+  const all = moreItems(lv), list = all.filter(m => (st.k === "all" || m.k === st.k) && (!q || (m.t + " " + m.where).toLowerCase().includes(q)));
+  const shown = list.slice(0, st.n);
+  return `<p class="small">${list.length} free ${list.length === 1 ? "resource" : "resources"}${st.k !== "all" || q ? " match" : " for " + esc(LEVELS[lv - 1].cefr)}.</p><ul class="media">${shown.map(mediaItem).join("")}</ul>${list.length > shown.length ? `<button class="btn ghost big" type="button" data-act="mmmore">Show ${Math.min(30, list.length - shown.length)} more</button>` : ""}`;
+}
+function moreBlockInner(lv) {
+  if (!window.PIQUE_MEDIA_MORE) { loadMediaMore().then(ok => { const el = document.getElementById("mmore"); if (el && +el.dataset.lv === lv) el.innerHTML = ok ? moreBlockInner(lv) : `<p class="small">Couldn't load the full list. Check your connection and open this page again.</p>`; }); return `<p class="small">Loading hundreds more free resources…</p>`; }
+  const st = mqState(lv), all = moreItems(lv), kinds = ["all", ...["read", "story", "book", "words"].filter(k => all.some(m => m.k === k))];
+  const lab = {all: "All", read: "Articles", story: "Stories", book: "Books", words: "Word pages"};
+  return `<div class="chips mmk">${kinds.map(k => `<button type="button" class="chip${st.k === k ? " on" : ""}" data-act="mmk" data-v="${k}">${lab[k]}</button>`).join("")}</div><input id="mmq" type="search" placeholder="Search these, like animales or Borges" value="${esc(st.q)}" autocomplete="off" lang="es"><div id="mmlist">${moreListHtml(lv)}</div>`;
+}
+function moreBlock(lv) { return `<h3 class="sect">More free resources</h3><p class="small">Every link here is free and opens on its own site. Nothing to buy.</p><div id="mmore" data-lv="${lv}">${moreBlockInner(lv)}</div>`; }
+function refreshMore(listOnly) {
+  const el = document.getElementById("mmore"); if (!el) return; const lv = +el.dataset.lv;
+  if (listOnly) { const l = document.getElementById("mmlist"); if (l) { l.innerHTML = moreListHtml(lv); return; } }
+  el.innerHTML = moreBlockInner(lv);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-act]"); if (!b || !S.mq) return;
+  const a = b.dataset.act;
+  if (a === "mmk") { S.mq.k = b.dataset.v; S.mq.n = 30; refreshMore(); }
+  else if (a === "mmmore") { S.mq.n += 30; refreshMore(true); }
+});
+document.addEventListener("input", e => { if (e.target.id === "mmq" && S.mq) { S.mq.q = e.target.value; S.mq.n = 30; refreshMore(true); } });
 function mediaItem(m) {
   const title = m.url && /^https:\/\//.test(m.url) ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.t)} ↗</a>` : esc(m.t);
   return `<li class="mi"><span class="mk k-${esc(m.k)}">${esc(KIND[m.k] || m.k)}</span><div><b>${title}</b><p>${esc(m.why)}</p><small>${esc(m.where || "")}</small></div></li>`;
@@ -827,13 +873,13 @@ function mediaItem(m) {
 function viewMedia() {
   const cur = levelOf(S.mine), lv = S.mediaLv || cur;
   const L = LEVELS[lv - 1], M = (window.PIQUE_MEDIA || {})[lv] || [];
-  return `<h2 class="sect">${lv === cur ? "Picks for your level" : esc(L.name) + " picks"} <small class="small">· ${esc(L.cefr)}</small></h2>${levelPicker(lv, "mediatab")}<p class="small">A little real Spanish every day goes a long way. Pick what you enjoy; understanding most of it is the sweet spot.</p><ul class="media">${M.map(mediaItem).join("")}</ul><p class="small">Where something says Netflix or another service, availability depends on your country.</p>`;
+  return `<h2 class="sect">${lv === cur ? "Picks for your level" : esc(L.name) + " picks"} <small class="small">· ${esc(L.cefr)}</small></h2>${levelPicker(lv, "mediatab")}<p class="small">A little real Spanish every day goes a long way. Everything here is free. Pick what you enjoy; understanding most of it is the sweet spot.</p><ul class="media">${M.map(mediaItem).join("")}</ul>${moreBlock(lv)}`;
 }
 function openMedia(lv) {
   lv = lv || levelOf(S.mine);
   const L = LEVELS[lv - 1], M = (window.PIQUE_MEDIA || {})[lv] || [];
   const mine = lv === levelOf(S.mine);
-  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Outside the app · ${esc(L.cefr)}</p>${levelPicker(lv, "medialv")}<h2>${mine ? "Picks for your level" : esc(L.name) + " picks"}</h2><p class="small">A little real Spanish every day goes a long way. Pick what you enjoy; understanding most of it is the sweet spot.</p><ul class="media">${M.map(mediaItem).join("")}</ul><p class="small">Where something says Netflix or another service, availability depends on your country.</p></div>`);
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><p class="eyebrow">Outside the app · ${esc(L.cefr)}</p>${levelPicker(lv, "medialv")}<h2>${mine ? "Picks for your level" : esc(L.name) + " picks"}</h2><p class="small">A little real Spanish every day goes a long way. Everything here is free. Pick what you enjoy; understanding most of it is the sweet spot.</p><ul class="media">${M.map(mediaItem).join("")}</ul>${moreBlock(lv)}</div>`);
 }
 function openTaunt() {
   const pre = ["¡Te voy a ganar!", "¿Eso es todo lo que tienes?", "Ponte las pilas.", "Hoy no tienes nada que hacer.", "Te echo de menos... en el marcador.", "Más vale tarde que nunca."];
@@ -1057,7 +1103,7 @@ function viewPracticeHub() {
   h += t("idioms", "Idioms and sayings", "About 60 expressions and sayings with audio, meanings, a quiz and flashcards.");
   h += t("phrases", "Phrasebook", "About 150 phrases in 22 situations: restaurants, travel, renting, the bank, romance, texting and more.");
   h += t("culture", "Culture and countries", "How Spanish sounds in 8 countries, local words, and Spain vs Latin America.");
-  h += t("media", "Watch, listen, read", "Podcasts, shows, books and music picked for your level.");
+  h += t("media", "Watch, listen, read", "Free videos, podcasts, stories, books and word pages for your level.");
   return h;
 }
 
