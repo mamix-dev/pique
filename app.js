@@ -217,8 +217,29 @@ function sfx(kind) {
 }
 // ---------- Audio and speech ----------
 let esVoice = null;
-function findVoice() { try { const vs = speechSynthesis.getVoices(); esVoice = vs.find(v => /^es[-_](MX|US|419)/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null; } catch (e) {} }
-try { findVoice(); speechSynthesis.onvoiceschanged = findVoice; } catch (e) {}
+// Voices: rank what the device has so the natural-sounding ones (Enhanced, Premium, Natural, Google) win over the robotic compact ones.
+const NOVELTY = /\b(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph)\b/i;
+function voiceScore(v) {
+  if (!v || !/^es/i.test(v.lang || "")) return -1;
+  const n = (v.name || "") + " " + (v.voiceURI || "");
+  let sc = 10;
+  if (/premium/i.test(n)) sc += 50; else if (/enhanced|mejorad/i.test(n)) sc += 40;
+  if (/neural|natural|wavenet|studio/i.test(n)) sc += 45;
+  if (/google/i.test(n)) sc += 30;
+  if (/online/i.test(n) || v.localService === false) sc += 8;
+  if (/compact/i.test(n)) sc -= 15;
+  if (/eloquence/i.test(n) || NOVELTY.test(v.name || "")) sc -= 40;
+  if (/^es[-_](MX|US|419)/i.test(v.lang)) sc += 4; else if (/^es[-_]ES/i.test(v.lang)) sc += 3;
+  if (/M[oó]nica|Paulina|Marisol|Jorge|Juan|Diego|Francisca|Ang[eé]lica|Dalia|Jorge|Elvira|Alvaro|[ÁA]lvaro|Helena|Sabina|Ximena/i.test(v.name || "")) sc += 3;
+  return sc;
+}
+function curVoice() { return esVoice; }
+function voiceIsGood(v) { return voiceScore(v) >= 40; }
+function esVoices() { try { return speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang || "")).sort((a, b) => voiceScore(b) - voiceScore(a) || String(a.name || "").localeCompare(String(b.name || ""))); } catch (e) { return []; } }
+function voicePref() { try { return localStorage.getItem("pique-voice") || ""; } catch (e) { return ""; } }
+function ratePref() { try { const r = +localStorage.getItem("pique-rate"); return r >= 0.5 && r <= 1.4 ? r : 0.92; } catch (e) { return 0.92; } }
+function findVoice() { try { const vs = esVoices(), want = voicePref(); esVoice = (want && vs.find(v => v.voiceURI === want)) || vs[0] || null; } catch (e) {} }
+try { findVoice(); speechSynthesis.addEventListener ? speechSynthesis.addEventListener("voiceschanged", () => { findVoice(); if (S.ov && S.ov.type === "simple" && S.ov.voices) renderOv(); }) : (speechSynthesis.onvoiceschanged = findVoice); } catch (e) {}
 function audioOK() { return !!S.tts || !!esVoice; }
 const LISTEN_T = ["listen", "dictado", "pair", "dictS"];
 function noListenUntil() { try { return +localStorage.getItem("pique-nolisten") || 0; } catch (e) { return 0; } }
@@ -228,7 +249,7 @@ function setListenPause(on) { try { if (on) localStorage.setItem("pique-nolisten
 function hhmm(t) { return new Date(t).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); }
 async function say(text, slow) {
   if (S.tts) { try { await S.tts.speak(text, {language: "es", rate: slow ? 0.75 : 0.95}); return; } catch (e) { if (e && e.code === "not_granted") S.tts = null; } }
-  try { const u = new SpeechSynthesisUtterance(text); u.lang = esVoice ? esVoice.lang : "es-MX"; if (esVoice) u.voice = esVoice; u.rate = slow ? 0.7 : 0.92; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { toast("Audio isn't available on this device."); }
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = esVoice ? esVoice.lang : "es-MX"; if (esVoice) u.voice = esVoice; const r = ratePref(); u.rate = slow ? Math.max(0.5, r * 0.76) : r; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { toast("Audio isn't available on this device."); }
 }
 // Apple doesn't offer speech recognition to home-screen web apps (only to Safari tabs), so skip it there.
 const IOS_HOME = (() => { try { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); return navigator.standalone === true || (ios && window.matchMedia && matchMedia("(display-mode: standalone)").matches); } catch (e) { return false; } })();
@@ -711,6 +732,7 @@ function viewMe() {
   { const bn = badgesOf(d).filter(b => b.on).length; h += `<button class="card tile" data-act="stats"><b>Stats</b><p>${d.xp || 0} XP, ${srsCount(1)} words learned, best streak ${bestStreakOf(d)}.</p></button><button class="card tile" data-act="badges"><b>Badges</b><p>${bn} of ${BADGES.length} earned.</p></button><button class="card tile" data-act="journal"><b>Writing journal</b><p>${(X().j || []).length} entries saved.</p></button><button class="card tile" data-act="display"><b>Display</b><p>Text size and reduced motion for this device.</p></button><button class="card tile" data-act="exams"><b>Certificates</b><p>${d.cert ? Object.keys(d.cert).length : 0} of ${LEVELS.length} level exams passed.</p></button><button class="card tile" data-act="backup"><b>Backup and restore</b><p>Download your progress as a file, or restore one.</p></button><button class="card tile" data-act="shortcuts"><b>Keyboard shortcuts</b><p>Press ? any time on a computer.</p></button><button class="card tile" data-act="reminder"><b>Daily reminder</b><p>Add a repeating reminder to your phone's calendar.</p></button>`; }
   h += `<button class="card tile" data-act="listentoggle"><b>Listening: ${listenPaused() ? "off until " + hhmm(noListenUntil()) : "on"}</b><p>${listenPaused() ? "Tap to turn listening questions and sounds back on now." : "Tap if you can't listen right now. Pique skips audio questions and stays quiet for an hour."}</p></button>`;
   h += `<button class="card tile" data-act="remind"><b>Daily reminder</b><p>Get a daily alert to practice, at the time you pick.</p></button>`;
+  h += `<button class="card tile" data-act="voices"><b>Voice: ${esc(esVoice ? voiceLabel(esVoice) : "none found")}</b><p>Pick the Spanish voice and speed Pique reads with.</p></button>`;
   h += `<button class="card tile" data-act="appicons"><b>App icon: ${esc(iconName(curIcon()))}</b><p>${PIQUE_ICONS.length} home-screen icons to pick from.</p></button>`;
   h += `<button class="card tile" data-act="sfx"><b>Sound effects: ${sfxOn() ? "on" : "off"}</b><p>Tap to turn ${sfxOn() ? "off" : "on"} the dings for right and wrong answers.</p></button>`;
   h += `<button class="card tile" data-act="placement"><b>Placement test</b><p>Skip ahead past everything you already know.</p></button>`;
@@ -2316,6 +2338,50 @@ function chatAnswer(st, text, opt) {
   st.fb = {ok, why, model: ok && opt ? "" : model};
   sfx(ok ? "ok" : "no");
 }
+
+// Voice picker: every Spanish voice on this device, best first, with a sample button. Saved on this device only.
+function voiceLabel(v) {
+  v = {name: v.name || v.lang || "Spanish voice", voiceURI: v.voiceURI || "", lang: v.lang};
+  const tag = /premium/i.test(v.name + v.voiceURI) ? "Premium" : /enhanced|mejorad/i.test(v.name + v.voiceURI) ? "Enhanced" : /neural|natural/i.test(v.name) ? "Natural" : "";
+  const nm = (v.name || "").replace(/\s*\((Enhanced|Premium|Mejorada|Natural)\)/ig, "").replace(/^Microsoft\s+/, "").replace(/\s+Online.*$/, "");
+  return nm + (tag ? " · " + tag : "");
+}
+function voicePlace(lang) { const m = (lang || "").split(/[-_]/)[1] || ""; return ({ES: "Spain", MX: "Mexico", US: "US", AR: "Argentina", CO: "Colombia", CL: "Chile", PE: "Peru", "419": "Latin America", VE: "Venezuela", CU: "Cuba", PR: "Puerto Rico", UY: "Uruguay", EC: "Ecuador", BO: "Bolivia", CR: "Costa Rica", DO: "Dominican Rep.", GT: "Guatemala", HN: "Honduras", NI: "Nicaragua", PA: "Panama", PY: "Paraguay", SV: "El Salvador", GQ: "Equatorial Guinea"})[m.toUpperCase()] || m; }
+function voiceHelp() {
+  const ua = navigator.userAgent || "", ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) return `On iPhone: open <b>Settings, Accessibility, Spoken Content, Voices, Spanish</b>. Pick <b>Paulina</b> (Mexico) or <b>Mónica</b> (Spain) and download the <b>Enhanced</b> or <b>Premium</b> version. It's free. Then close Pique fully and open it again.`;
+  if (/Android/.test(ua)) return `On Android: open <b>Settings, System, Languages, Text-to-speech</b>, pick <b>Speech Services by Google</b>, tap the gear, then <b>Install voice data</b> and download a Spanish voice. It's free. Then reopen Pique.`;
+  if (/Mac/.test(ua)) return `On a Mac: open <b>System Settings, Accessibility, Spoken Content</b>, click the <b>i</b> next to System voice, then <b>Voices</b>, and download a Spanish voice marked Enhanced or Premium. Chrome and Edge also include free natural Spanish voices.`;
+  if (/Windows/.test(ua)) return `On Windows: Microsoft Edge and Chrome include free natural Spanish voices. Open Pique in one of them, or add a Spanish voice in <b>Settings, Time and language, Speech</b>.`;
+  return `Chrome and Edge include free natural Spanish voices. Your device's speech settings can also add better ones for free.`;
+}
+function openVoices() {
+  openSimple(() => {
+    const vs = esVoices(), want = voicePref(), best = vs[0], r = ratePref();
+    const rows = vs.slice(0, 40).map((v, i) => `<div class="vrow${(want ? v.voiceURI === want : i === 0) ? " on" : ""}"><button class="vpick" data-act="pickvoice" data-v="${esc(v.voiceURI)}"><b>${esc(voiceLabel(v))}</b><span class="small">${esc(voicePlace(v.lang))}${i === 0 ? " · best on this device" : ""}</span></button><button class="chip" data-act="tryvoice" data-v="${esc(v.voiceURI)}" aria-label="Play a sample">▶</button></div>`).join("");
+    const hint = !vs.length ? `<p>This device has no Spanish voice yet.</p><p class="small">${voiceHelp()}</p>` : !voiceIsGood(best) ? `<div class="card vhint"><b>Want a more natural voice?</b><p class="small">The Spanish voices on this device are the basic ones. ${voiceHelp()}</p></div>` : `<p class="small">Want more voices? ${voiceHelp()}</p>`;
+    return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Voice</h2><p class="small">Pique reads Spanish with the voices built into your device, so there's nothing to pay for. Your pick is saved on this device.</p>
+    <div class="vrow${want ? "" : " on"}"><button class="vpick" data-act="pickvoice" data-v=""><b>Automatic</b><span class="small">Always use the best voice this device has${best ? ": " + esc(voiceLabel(best)) : ""}</span></button></div>
+    ${rows}
+    <h3>Speed</h3><div class="vrate"><input type="range" id="vrate" min="0.6" max="1.2" step="0.04" value="${r}" aria-label="Speech speed"><span id="vrateL">${Math.round(r / 0.92 * 100)}%</span><button class="chip" data-act="tryvoice" data-v="">▶ Try</button></div>
+    ${hint}</div>`;
+  }, {voices: true});
+}
+const VOICE_SAMPLE = "Hola, soy tu voz de Pique. ¿Qué tal sueno? Vamos a practicar un poco de español.";
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act;
+  if (a === "voices") { e.stopImmediatePropagation(); return openVoices(); }
+  if (a === "pickvoice") { e.stopImmediatePropagation(); try { if (b.dataset.v) localStorage.setItem("pique-voice", b.dataset.v); else localStorage.removeItem("pique-voice"); } catch (er) {} findVoice(); renderOv(); say(VOICE_SAMPLE); return; }
+  if (a === "tryvoice") {
+    e.stopImmediatePropagation();
+    const v = b.dataset.v ? esVoices().find(x => x.voiceURI === b.dataset.v) : esVoice;
+    try { const u = new SpeechSynthesisUtterance(VOICE_SAMPLE); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "es-MX"; u.rate = ratePref(); speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (er) { toast("Audio isn't available on this device."); }
+  }
+}, true);
+document.addEventListener("input", e => {
+  if (e.target && e.target.id === "vrate") { const r = +e.target.value; try { localStorage.setItem("pique-rate", String(r)); } catch (er) {} const l = $("#vrateL"); if (l) l.textContent = Math.round(r / 0.92 * 100) + "%"; }
+});
 
 // Daily reminder (calendar event: works on every phone without a push server)
 function openRemind() {
