@@ -819,7 +819,7 @@ function themeCard(t, on) {
 function openThemes() {
   openSimple(() => { const cur = (S.mine && S.mine.theme) || S.themeOn || "pique"; return `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Pick a theme</h2><p class="small">Tap one to try it. It saves to your account and follows you to any device.</p><div class="tlive" aria-hidden="true"><span class="tlb"><i></i>Pique</span><span class="tlc"><b>¡Hola!</b><small>This is how Pique looks now</small></span><span class="tlbtn">Continuar</span></div><div class="themes">${(window.PIQUE_THEMES || []).map(t => themeCard(t, t.id === cur)).join("")}</div></div>`; });
 }
-const KIND = {watch: "Watch", listen: "Listen", read: "Read", music: "Music", news: "News", help: "Translate", words: "Word", story: "Story", book: "Book"};
+const KIND = {watch: "Watch", listen: "Listen", read: "Read", music: "Music", news: "News", help: "Translate", words: "Word", story: "Story", book: "Book", talk: "Talk"};
 // Bulk free resources (media-more.js), loaded on demand; 30 shown at a time with kind chips and search.
 let MMORE_P = null;
 function loadMediaMore() {
@@ -837,7 +837,7 @@ function moreItems(lv) {
   return (D.lv[lv] || []).map(it => {
     const src = D.src[it[0]] || {}, key = String(it[1]), label = it[2] || key, note = it[3] || "";
     const t = src.k === "words" ? label + (note ? " · " + note : "") : (src.k === "read" && it[0] === "vk" && note) ? label + " (" + note + ")" : label;
-    return {k: src.k, t, why: src.why || "", where: "Free · " + (src.n || "") + (note && (src.k === "story" || src.k === "book") ? " · " + note : ""), url: moreUrl(src, key)};
+    return {k: src.k, t, why: (src.nw && note) ? note : (src.why || ""), where: "Free · " + (src.n || "") + (note && (src.k === "story" || src.k === "book" || it[0] === "ytv") ? " · " + note : ""), url: moreUrl(src, key)};
   });
 }
 function mqState(lv) { if (!S.mq || S.mq.lv !== lv) S.mq = {lv, k: "all", q: "", n: 30}; return S.mq; }
@@ -849,11 +849,15 @@ function moreListHtml(lv) {
 }
 function moreBlockInner(lv) {
   if (!window.PIQUE_MEDIA_MORE) { loadMediaMore().then(ok => { const el = document.getElementById("mmore"); if (el && +el.dataset.lv === lv) el.innerHTML = ok ? moreBlockInner(lv) : `<p class="small">Couldn't load the full list. Check your connection and open this page again.</p>`; }); return `<p class="small">Loading hundreds more free resources…</p>`; }
-  const st = mqState(lv), all = moreItems(lv), kinds = ["all", ...["read", "story", "book", "words"].filter(k => all.some(m => m.k === k))];
-  const lab = {all: "All", read: "Articles", story: "Stories", book: "Books", words: "Word pages"};
+  const st = mqState(lv), all = moreItems(lv), kinds = ["all", ...["watch", "read", "story", "book", "words"].filter(k => all.some(m => m.k === k))];
+  const lab = {all: "All", watch: "Videos", read: "Articles", story: "Stories", book: "Books", words: "Word pages"};
   return `<div class="chips mmk">${kinds.map(k => `<button type="button" class="chip${st.k === k ? " on" : ""}" data-act="mmk" data-v="${k}">${lab[k]}</button>`).join("")}</div><input id="mmq" type="search" placeholder="Search these, like animales or Borges" value="${esc(st.q)}" autocomplete="off" lang="es"><div id="mmlist">${moreListHtml(lv)}</div>`;
 }
-function moreBlock(lv) { return `<h3 class="sect">More free resources</h3><p class="small">Every link here is free and opens on its own site. Nothing to buy.</p><div id="mmore" data-lv="${lv}">${moreBlockInner(lv)}</div>`; }
+function communityBlock() {
+  const C = window.PIQUE_COMMUNITIES || []; if (!C.length) return "";
+  return `<h3 class="sect">Talk with real people</h3><p class="small">Free places online where Spanish speakers hang out and trade languages. Never share your address or money with strangers.</p><ul class="media">${C.map(mediaItem).join("")}</ul>`;
+}
+function moreBlock(lv) { return communityBlock() + `<h3 class="sect">More free resources</h3><p class="small">Every link here is free and opens on its own site. Nothing to buy.</p><div id="mmore" data-lv="${lv}">${moreBlockInner(lv)}</div>`; }
 function refreshMore(listOnly) {
   const el = document.getElementById("mmore"); if (!el) return; const lv = +el.dataset.lv;
   if (listOnly) { const l = document.getElementById("mmlist"); if (l) { l.innerHTML = moreListHtml(lv); return; } }

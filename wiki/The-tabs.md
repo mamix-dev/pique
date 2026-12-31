@@ -23,7 +23,9 @@ Two sections. **Practice**: spaced review, mistakes notebook, flashcards, daily 
 Free outside podcasts, YouTube channels, music, news, stories, books and word pages picked for each level. Everything is free and online; nothing needs a subscription or a purchase. It opens on your current level; tap A1 to C1 to browse the others. Links go to each source's own site.
 
 - **Picks**: a short hand-picked list at the top (free YouTube channels, free podcasts, news and translation sites).
-- **More free resources**: hundreds more per level, about 2,250 in all. Filter with the chips (Articles, Stories, Books, Word pages) or search, for example *animales* or *Borges*. It shows 30 at a time; tap **Show more** for the next 30.
+- **Talk with real people**: free places online to meet Spanish speakers, like a big Discord server, Conversation Exchange, Tandem, HelloTalk, InterPals, the WordReference forums and Spanish meetups.
+- **More free resources**: hundreds more per level, about 2,560 in all. Filter with the chips (Videos, Articles, Stories, Books, Word pages) or search, for example *animales* or *Borges*. It shows 30 at a time; tap **Show more** for the next 30.
+  - **Videos**: free YouTube channels picked for the level, a few single videos, and a YouTube search for every unit and side topic (the search opens a list of free videos to pick from).
   - **Articles**: short Vikidia pages written for kids at A2 and B1, and Spanish Wikipedia articles at B2 and C1.
   - **Stories**: public-domain short stories on Wikisource.
   - **Books**: public-domain books on Project Gutenberg, from graded readers at A2 to classics at C1.

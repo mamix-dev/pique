@@ -21,6 +21,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
+/* Native-app feel on phones: no double-tap zoom (pinch zoom still works), no grey tap flash, no text selection on buttons, and no iOS zoom when a box gets focus. */
+*{touch-action:manipulation}html{-webkit-tap-highlight-color:transparent}button,nav,.chip,.choice,.tok{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 body.lock{overflow:hidden}
 h1,h2,h3,h4{font-family:Fredoka,Nunito,sans-serif;line-height:1.1;margin:0 0 .4em}
@@ -417,7 +420,7 @@ main.v-practice>.sect{margin-top:12px}
 .mi p{margin:4px 0;font-size:15px}
 .mi small{color:var(--muted);font-weight:700;font-size:13px}
 .mk{flex:none;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;color:#fff;margin-top:2px;min-width:58px;text-align:center}
-.k-watch{background:#d6203a}.k-listen{background:#1f6fd1}.k-read{background:#0f9d6e}.k-music{background:#8a3ffc}.k-news{background:#6b5b4b}.k-help{background:#c46a00}.k-words{background:#3d6b8a}.k-story{background:#a8327a}.k-book{background:#5a4bd1}
+.k-watch{background:#d6203a}.k-listen{background:#1f6fd1}.k-read{background:#0f9d6e}.k-music{background:#8a3ffc}.k-news{background:#6b5b4b}.k-help{background:#c46a00}.k-words{background:#3d6b8a}.k-story{background:#a8327a}.k-book{background:#5a4bd1}.k-talk{background:#0b8a8a}
 #mmore .mmk{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#mmq{width:100%;margin:6px 0 4px;font:inherit;font-size:16px;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box}#mmore .btn{margin:4px auto 12px;display:block}
 @media(min-width:900px){.media{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.mi{margin:0}main.v-learn>.note{grid-column:1/-1}}
 

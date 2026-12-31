@@ -43,3 +43,14 @@ window.PIQUE_MEDIA = {
     {k: "music", t: "Bad Bunny", why: "Puerto Rican slang at full speed. If you can follow these lyrics, you're fluent.", where: "Free on YouTube or a free streaming plan"}
   ]
 };
+
+// Free online places to talk with Spanish speakers (same at every level). Each page was opened and checked in Dec 2026.
+window.PIQUE_COMMUNITIES = [
+  {k: "talk", t: "Spanish-English Learning Server", why: "A huge Discord community where Spanish and English speakers chat, ask questions and join voice rooms at every level.", where: "Free on Discord", url: "https://discord.com/servers/spanish-english-learning-243838819743432704"},
+  {k: "talk", t: "Conversation Exchange", why: "Find a native Spanish speaker who wants to practice English, then chat by text, video or in person.", where: "Free website", url: "https://www.conversationexchange.com/"},
+  {k: "talk", t: "Tandem", why: "App for language exchange: you help someone with English and they help you with Spanish.", where: "Free to sign up; skip the paid extras", url: "https://www.tandem.net/"},
+  {k: "talk", t: "HelloTalk", why: "Chat with native speakers who correct your messages right in the conversation.", where: "Free to chat; skip the paid extras", url: "https://www.hellotalk.com/"},
+  {k: "talk", t: "InterPals", why: "Pen pals and language partners from around the world, searchable by language.", where: "Free website", url: "https://www.interpals.net/"},
+  {k: "talk", t: "WordReference forums", why: "Ask native speakers about any word or phrase. Years of answered questions to search, too.", where: "Free website", url: "https://forum.wordreference.com/"},
+  {k: "talk", t: "Spanish meetups near you", why: "Local and online groups that meet to speak Spanish. Joining Meetup is free; skip any event that charges.", where: "Meetup", url: "https://www.meetup.com/topics/spanish/"}
+];
