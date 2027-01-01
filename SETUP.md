@@ -47,6 +47,18 @@ Never paste the **secret** or **service_role** key. The publishable key is meant
 - On iPhone, the home-screen app keeps its own sign-in, so sign in once more the first time you open it from the icon.
 - Speaking practice uses the phone's microphone: allow it when asked. Voice checking works in Chrome, Edge and Safari. Listening uses the phone's built-in Spanish voice.
 
+## Letting friends sign up with invite codes
+
+You don't have to make every account by hand. Friends can make their own, but only with a code you give them, and the code check runs inside Supabase, so strangers can't get around it.
+
+1. In Pique, open **Me, Invite friends** and tap **Copy setup**. This copies `setup-invites.sql` with your account already filled in as the one who makes codes.
+2. In Supabase, open **SQL Editor > New query**, paste, and press **Run**.
+3. Only after that, open **Authentication > Sign In / Providers** and turn **on** "Allow new users to sign up". Keep "Confirm email" **off**. Save.
+4. Reopen Pique. **Me, Invite friends** now makes codes. A code for one friend works once; a code for up to 5 works five times. Codes last 30 days, and you can delete one any time.
+5. Send the friend the invite (Share or Copy). They open the link, tap **Create account**, and pick their own username and password.
+
+With the invite check on, **Authentication > Users > Add user** in Supabase won't work any more, because those accounts have no code. Make a code in Pique instead. To undo the whole thing, turn "Allow new users to sign up" back off.
+
 ## Changing things later
 
 - To update the app, upload the changed file to the repo again; Pages refreshes in a minute or two.

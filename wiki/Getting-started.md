@@ -5,7 +5,7 @@
 2. Type your **username** (just the name, like `marnix`, not the email) and your password.
 3. Pique keeps you signed in on that device until you tap **Sign out** on the Me tab.
 
-Only the accounts the admin created can sign in. There is no sign-up button. If you forget your password, ask the admin (see [Admin guide](Admin.md)).
+If a friend gave you an invite code or link, tap **Create account** on the sign-in screen, type the code, and pick your own username and password. Without a code you can't make an account. If you forget your password, ask the admin (see [Admin guide](Admin.md)).
 
 ## Your profile
 The first time you sign in, pick:

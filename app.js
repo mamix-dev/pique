@@ -732,12 +732,13 @@ function viewMe() {
   { const bn = badgesOf(d).filter(b => b.on).length; h += `<button class="card tile" data-act="stats"><b>Stats</b><p>${d.xp || 0} XP, ${srsCount(1)} words learned, best streak ${bestStreakOf(d)}.</p></button><button class="card tile" data-act="badges"><b>Badges</b><p>${bn} of ${BADGES.length} earned.</p></button><button class="card tile" data-act="journal"><b>Writing journal</b><p>${(X().j || []).length} entries saved.</p></button><button class="card tile" data-act="display"><b>Display</b><p>Text size and reduced motion for this device.</p></button><button class="card tile" data-act="exams"><b>Certificates</b><p>${d.cert ? Object.keys(d.cert).length : 0} of ${LEVELS.length} level exams passed.</p></button><button class="card tile" data-act="backup"><b>Backup and restore</b><p>Download your progress as a file, or restore one.</p></button><button class="card tile" data-act="shortcuts"><b>Keyboard shortcuts</b><p>Press ? any time on a computer.</p></button><button class="card tile" data-act="reminder"><b>Daily reminder</b><p>Add a repeating reminder to your phone's calendar.</p></button>`; }
   h += `<button class="card tile" data-act="listentoggle"><b>Listening: ${listenPaused() ? "off until " + hhmm(noListenUntil()) : "on"}</b><p>${listenPaused() ? "Tap to turn listening questions and sounds back on now." : "Tap if you can't listen right now. Pique skips audio questions and stays quiet for an hour."}</p></button>`;
   h += `<button class="card tile" data-act="remind"><b>Daily reminder</b><p>Get a daily alert to practice, at the time you pick.</p></button>`;
+  if (!S.local && (S.admin === true || S.admin === "nosetup")) h += `<button class="card tile" data-act="invites"><b>Invite friends</b><p>${S.admin === true ? "Make invite codes so friends can sign up on their own." : "Let friends sign up with a code you give them. One step in Supabase first."}</p></button>`;
   h += `<button class="card tile" data-act="voices"><b>Voice: ${esc(esVoice ? voiceLabel(esVoice) : "none found")}</b><p>Pick the Spanish voice and speed Pique reads with.</p></button>`;
   h += `<button class="card tile" data-act="appicons"><b>App icon: ${esc(iconName(curIcon()))}</b><p>${PIQUE_ICONS.length} home-screen icons to pick from.</p></button>`;
   h += `<button class="card tile" data-act="sfx"><b>Sound effects: ${sfxOn() ? "on" : "off"}</b><p>Tap to turn ${sfxOn() ? "off" : "on"} the dings for right and wrong answers.</p></button>`;
   h += `<button class="card tile" data-act="placement"><b>Placement test</b><p>Skip ahead past everything you already know.</p></button>`;
-  h += `<section class="card"><h3>Playing with your partner</h3><p>Each of you signs in with your own username and password, so progress is kept per person. Send your partner this site's address and their login. Anyone can change their own password here.</p>${S.local ? "" : `<div class="row"><button class="btn ghost" data-act="pw">Change password</button><button class="btn ghost" data-act="signout">Sign out</button></div><p class="small">Signed in as ${esc(S.login || "")}</p>`}</section>`;
-  h += `<section class="card"><h3>How this course works</h3><p class="small">Built on what research shows works best: active recall (you produce answers, not just recognize them), spaced repetition (words come back right before you'd forget them), mixing old and new material, instant feedback, and practice in all four skills: listening, speaking, reading and writing. 50 units take you from zero to college level (CEFR A1 to C1). Anything you already know, you can test out of.</p></section>`;
+  h += `<section class="card"><h3>Playing with your partner</h3><p>Each of you signs in with your own username and password, so progress is kept per person. Friends with an invite code can make their own account from the sign-in screen. Anyone can change their own password here.</p>${S.local ? "" : `<div class="row"><button class="btn ghost" data-act="pw">Change password</button><button class="btn ghost" data-act="signout">Sign out</button></div><p class="small">Signed in as ${esc(S.login || "")}</p>`}</section>`;
+  h += `<section class="card"><h3>How this course works</h3><p class="small">Built on what research shows works best: active recall (you produce answers, not just recognize them), spaced repetition (words come back right before you'd forget them), mixing old and new material, instant feedback, and practice in all four skills: listening, speaking, reading and writing. 61 units, including beginner basics, take you from zero to college level (CEFR A1 to C1). Anything you already know, you can test out of.</p></section>`;
   return h;
 }
 
@@ -2461,7 +2462,7 @@ function cfgReady() { return !!(window.supabase && CFG.SUPABASE_URL && /^https:\
 function emailDomain() { return CFG.EMAIL_DOMAIN || "pique.test"; }
 function toEmail(u) { u = u.trim().toLowerCase(); return u.includes("@") ? u : u + "@" + emailDomain(); }
 function openLogin(err) {
-  S.ov = {type: "simple", login: true, html: () => `<div class="sheet welcome"><p class="eyebrow">Pique · Spanish for two</p><h2>¡Hola! Sign in to play.</h2><form data-act="login"><label for="lu">Username</label><input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false" autofocus><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"><button class="btn gold big" type="submit" id="lbtn">Sign in</button></form>${err ? `<p class="small err">${esc(err)}</p>` : ""}<p class="small">Ask whoever set up Pique for your username and password.</p></div>`};
+  S.ov = {type: "simple", login: true, html: () => `<div class="sheet welcome"><p class="eyebrow">Pique · Spanish for two</p><h2>¡Hola! Sign in to play.</h2><form data-act="login"><label for="lu">Username</label><input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false" autofocus><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"><button class="btn gold big" type="submit" id="lbtn">Sign in</button></form>${err ? `<p class="small err">${esc(err)}</p>` : ""}<p class="small">Ask whoever set up Pique for your username and password.</p><p class="small">Got an invite code from a friend? <button class="linkbtn" type="button" data-act="signup">Create an account</button></p></div>`};
   renderOv();
 }
 function openPw(err) {
@@ -2492,6 +2493,7 @@ async function startOnline(session) {
     toast("You're offline. Showing your last saved progress.");
   }
   if (navigator.onLine !== false) await importLocal();
+  checkAdmin();
   S.loaded = true;
   if (S.ov && S.ov.login) { S.ov = null; $("#ov").hidden = true; $("#ov").innerHTML = ""; document.body.classList.remove("lock"); }
   renderMain();
@@ -2516,12 +2518,13 @@ async function boot() {
   let session = null;
   try { const {data} = await S.sb.auth.getSession(); session = data && data.session; } catch (e) {}
   if (session) startOnline(session);
-  else { $("#main").innerHTML = `<div class="splash"><img src="icons/icon-192.png" alt="" width="96" height="96"><h1>Pique</h1><p>Spanish for two, from hola to college level.</p></div>`; openLogin(); }
+  else { $("#main").innerHTML = `<div class="splash"><img src="icons/icon-192.png" alt="" width="96" height="96"><h1>Pique</h1><p>Spanish for two, from hola to college level.</p></div>`; if (inviteFromUrl()) openSignup(); else openLogin(); }
 }
 document.addEventListener("submit", async e => {
   const f = e.target, a = f.dataset.act;
-  if (a !== "login" && a !== "savepw") return;
+  if (a !== "login" && a !== "savepw" && a !== "signup") return;
   e.preventDefault(); e.stopImmediatePropagation();
+  if (a === "signup") return doSignup();
   if (a === "login") {
     const u = $("#lu").value, pw = $("#lp").value;
     if (!u.trim() || !pw) return;
@@ -2547,6 +2550,114 @@ document.addEventListener("click", async e => {
   try { await S.sb.auth.signOut(); } catch (err) {}
   location.reload();
 }, true);
+// ---------- Sign-up with invite codes ----------
+// The check that a code is real, unused and unexpired runs inside Supabase (setup-invites.sql), so it can't be skipped from a browser.
+function inviteFromUrl() { try { return (new URLSearchParams(location.search).get("invite") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24); } catch (e) { return ""; } }
+function openSignup(err, v = {}) {
+  const code = v.code != null ? v.code : inviteFromUrl();
+  S.ov = {type: "simple", login: true, html: () => `<div class="sheet welcome"><p class="eyebrow">Pique · Spanish for two</p><h2>Create your account</h2><form data-act="signup"><label for="sc">Invite code</label><input id="sc" value="${esc(code)}" autocomplete="off" autocapitalize="characters" spellcheck="false" ${code ? "" : "autofocus"}><label for="su">Pick a username</label><input id="su" value="${esc(v.user || "")}" autocomplete="username" autocapitalize="off" spellcheck="false" ${code ? "autofocus" : ""}><p class="small">3 to 20 letters, numbers, dots, dashes or underscores. You'll sign in with it.</p><label for="sp">Pick a password</label><input id="sp" type="password" autocomplete="new-password" minlength="6"><label for="sp2">Type it again</label><input id="sp2" type="password" autocomplete="new-password" minlength="6"><button class="btn gold big" type="submit" id="sbtn">Create account</button></form>${err ? `<p class="small err">${esc(err)}</p>` : ""}<p class="small">Already have an account? <button class="linkbtn" type="button" data-act="tologin">Sign in</button></p></div>`};
+  renderOv();
+}
+function signupError(m) {
+  m = String(m || "");
+  if (/already (registered|been registered)|already exists/i.test(m)) return "That username is taken. Try another one.";
+  if (/signups? (are )?not allowed|signup is disabled/i.test(m)) return "Sign-ups aren't switched on yet. Ask the friend who invited you.";
+  if (/database error|invite/i.test(m)) return "That invite code didn't work. It may be mistyped, used up or expired.";
+  if (/password/i.test(m)) return "Pick a longer password, at least 6 characters.";
+  if (/rate limit|too many/i.test(m)) return "Too many tries just now. Wait a few minutes and try again.";
+  if (/email/i.test(m)) return "That username can't be used. Stick to letters, numbers, dots, dashes and underscores.";
+  return "Couldn't create the account: " + m;
+}
+async function doSignup() {
+  const code = $("#sc").value.toUpperCase().replace(/[^A-Z0-9]/g, ""), user = $("#su").value.trim().toLowerCase(), pw = $("#sp").value, pw2 = $("#sp2").value, v = {code, user};
+  if (code.length < 8) return openSignup("Type the invite code your friend gave you.", v);
+  if (!/^[a-z0-9][a-z0-9._-]{2,19}$/.test(user)) return openSignup("Usernames are 3 to 20 letters, numbers, dots, dashes or underscores.", v);
+  if (pw.length < 6) return openSignup("Use at least 6 characters for the password.", v);
+  if (pw !== pw2) return openSignup("The two passwords don't match.", v);
+  const btn = $("#sbtn"); btn.disabled = true; btn.textContent = "Creating your account...";
+  let res;
+  try { res = await S.sb.auth.signUp({email: toEmail(user), password: pw, options: {data: {invite: code, username: user}}}); } catch (err) { return openSignup("Couldn't reach the server. Check your connection.", v); }
+  if (res.error) return openSignup(signupError(res.error.message), v);
+  let session = res.data && res.data.session;
+  if (!session) {
+    try { const r2 = await S.sb.auth.signInWithPassword({email: toEmail(user), password: pw}); session = r2.data && r2.data.session; } catch (err) {}
+    if (!session) return openSignup("Your account was made, but Supabase wants an email confirmation first. Ask the friend who invited you to turn off \"Confirm email\" in Supabase, then sign in.", v);
+  }
+  try { history.replaceState(null, "", location.pathname); } catch (err) {}
+  S.names[session.user.id] = user;
+  startOnline(session);
+  toast("¡Bienvenido! Your account is ready.");
+}
+async function checkAdmin() {
+  if (!S.sb || !S.me) return;
+  try {
+    const {data, error} = await S.sb.from("pique_admins").select("id").eq("id", S.me).maybeSingle();
+    const was = S.admin;
+    if (error) S.admin = /PGRST205|42P01|does not exist|schema cache/i.test((error.code || "") + " " + (error.message || "")) ? "nosetup" : false;
+    else S.admin = !!data;
+    if (was !== S.admin && S.tab === "me" && !S.ov) renderMain();
+  } catch (e) {}
+}
+const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function newCode() { const a = new Uint32Array(10); crypto.getRandomValues(a); return Array.from(a, n => CODE_ABC[n % CODE_ABC.length]).join(""); }
+function inviteLink(code) { return location.origin + location.pathname + "?invite=" + code; }
+function inviteText(code) { return `Join me on Pique, a Spanish app we can compete in: ${inviteLink(code)}\nTap "Create account". Your invite code is ${code}.`; }
+async function loadInvites() {
+  const {data, error} = await S.sb.from("invite_codes").select("code,uses_left,expires_at,used_by,created_at").order("created_at", {ascending: false});
+  if (error) throw error;
+  return data || [];
+}
+function inviteRow(c) {
+  const exp = c.expires_at ? new Date(c.expires_at) : null, dead = c.uses_left < 1 || (exp && exp < new Date());
+  const state = c.uses_left < 1 ? "Used up" : exp && exp < new Date() ? "Expired" : `${c.uses_left} sign-up${c.uses_left === 1 ? "" : "s"} left${exp ? ", until " + exp.toLocaleDateString([], {month: "short", day: "numeric"}) : ""}`;
+  const who = (c.used_by || []).length ? `<span class="small">Used by ${esc(c.used_by.join(", "))}</span>` : "";
+  return `<div class="card invrow${dead ? " dead" : ""}"><div><b class="invcode">${esc(c.code)}</b><span class="small">${esc(state)}</span>${who}</div><div class="row">${dead ? "" : `<button class="chip" data-act="shareinv" data-v="${esc(c.code)}">Share</button><button class="chip" data-act="copyinv" data-v="${esc(c.code)}">Copy</button>`}<button class="chip" data-act="delinv" data-v="${esc(c.code)}" aria-label="Delete code ${esc(c.code)}">Delete</button></div></div>`;
+}
+async function openInvites() {
+  if (S.admin !== true) {
+    let sql = "";
+    try { sql = (await (await fetch("setup-invites.sql", {cache: "no-cache"})).text()).replace("PASTE-YOUR-USER-ID", S.me); } catch (e) {}
+    S.invSql = sql;
+    return openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Invite friends</h2><p>Friends can make their own Pique account, but only with a code you give them. Strangers can't get in. This needs one setup step in Supabase, which only you can do:</p><ol class="steps"><li>Tap <b>Copy setup</b> below. It already has your account in it, so only you can make codes.</li><li>In Supabase, open <b>SQL Editor</b>, click <b>New query</b>, paste, and press <b>Run</b>.</li><li>Open <b>Authentication, Sign In / Providers</b>. Turn <b>on</b> "Allow new users to sign up", and keep "Confirm email" <b>off</b>. Save.</li><li>Come back here and reopen Pique. This page then lets you make codes.</li></ol><button class="btn gold big" data-act="copysql"${sql ? "" : " disabled"}>Copy setup</button><p class="small">Do step 2 before step 3, so nobody can sign up before the code check is in place.</p></div>`);
+  }
+  S.invList = null; S.invErr = "";
+  openSimple(() => `<div class="sheet tall"><button class="x" data-act="close">×</button><h2>Invite friends</h2><p class="small">Share a code with a friend. They open the link, tap Create account, and pick their own username and password. Codes last 30 days.</p><div class="row invmake"><button class="btn gold" data-act="mkinv" data-v="1">New code for 1 friend</button><button class="btn ghost" data-act="mkinv" data-v="5">Code for up to 5</button></div>${S.invErr ? `<p class="small err">${esc(S.invErr)}</p>` : ""}${S.invList == null ? `<div class="spin"></div>` : S.invList.length ? S.invList.map(inviteRow).join("") : `<p class="small">No codes yet.</p>`}</div>`, {invites: true});
+  try { S.invList = await loadInvites(); } catch (e) { S.invList = []; S.invErr = "Couldn't load your codes. Check your connection."; }
+  if (S.ov && S.ov.invites) renderOv();
+}
+async function shareInvite(code, copyOnly) {
+  const text = inviteText(code);
+  if (!copyOnly && navigator.share) { try { await navigator.share({title: "Pique invite", text}); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(text); toast("Invite copied. Paste it in a message to your friend."); } catch (e) { toast("Code: " + code); }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act;
+  if (!["signup", "tologin", "invites", "copysql", "mkinv", "shareinv", "copyinv", "delinv"].includes(a)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (a === "signup") return openSignup();
+  if (a === "tologin") return openLogin();
+  if (a === "invites") return openInvites();
+  if (a === "copysql") { try { await navigator.clipboard.writeText(S.invSql || ""); toast("Setup copied. Paste it in Supabase, SQL Editor."); } catch (er) { toast("Couldn't copy. Open setup-invites.sql on GitHub instead."); } return; }
+  if (a === "shareinv" || a === "copyinv") return shareInvite(b.dataset.v, a === "copyinv");
+  if (a === "mkinv") {
+    b.disabled = true;
+    const code = newCode(), uses = +b.dataset.v || 1;
+    const {error} = await S.sb.from("invite_codes").insert({code, created_by: S.me, uses_left: uses, expires_at: new Date(Date.now() + 30 * 864e5).toISOString()});
+    if (error) { S.invErr = "Couldn't make a code: " + error.message; renderOv(); return; }
+    S.invErr = ""; try { S.invList = await loadInvites(); } catch (er) {}
+    renderOv(); shareInvite(code, true);
+    return;
+  }
+  if (a === "delinv") {
+    if (!confirm("Delete code " + b.dataset.v + "? Nobody new can sign up with it. Accounts already made with it stay.")) return;
+    const {error} = await S.sb.from("invite_codes").delete().eq("code", b.dataset.v);
+    if (error) { S.invErr = "Couldn't delete it: " + error.message; }
+    try { S.invList = await loadInvites(); } catch (er) {}
+    renderOv();
+  }
+}, true);
+
 boot();
 
 if ("serviceWorker" in navigator && location.protocol === "https:") { window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }); }
